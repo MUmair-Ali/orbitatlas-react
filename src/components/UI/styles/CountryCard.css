@@ -1,0 +1,120 @@
+.country-card {
+  margin-top: 3.2rem;
+}
+.country-card:hover {
+  transform: scale(1.03);
+  z-index: 1;
+}
+.country-section {
+  margin: 6.4rem auto 9.6rem auto;
+  & .grid {
+    gap: 3.2rem;
+    max-width: 132rem;
+    margin: auto;
+  }
+
+  & img {
+    width: 100%;
+    max-width: 50rem;
+    height: 16rem;
+  }
+}
+
+/* indivisual card container  */
+.country-details-card {
+  max-width: 100%;
+  margin: 6.4rem auto;
+  box-shadow: rgba(168, 163, 184, 0.15) 0px 48px 100px 0px;
+
+  & .container-card {
+    & .grid {
+      align-items: center;
+    }
+
+    & img {
+      width: 100%;
+      max-width: 30rem;
+      margin-bottom: 0;
+      height: auto;
+      justify-self: center;
+      align-items: center;
+      box-shadow: rgba(255, 255, 255, 0.1) 0px 48px 100px 0px;
+    }
+  }
+
+  & .infoContainer {
+    display: flex;
+    flex-direction: column;
+    gap: 2.4rem;
+  }
+
+  & .country-card-backBtn {
+    width: 100%;
+    display: flex;
+    justify-content: flex-end;
+  }
+}
+
+.button {
+   overflow: hidden;
+}
+
+.button-text {
+  transform: translateX(15px);
+  font-weight: 700;
+  transition-duration: 0.3s;
+}
+
+.iconer {
+  transform: translateY(35px);
+  transition-duration: 0.3s;
+}
+
+.button:hover .button-text {
+  transform: translateX(0px);
+}
+
+.button:hover .iconer {
+  transform: translateY(2px);
+}
+
+@media screen and (max-width: 768px) {
+  /* country section grid layout adjustments */
+  .country-section .grid {
+    grid-template-columns: 1fr;
+    gap: 2rem;
+    padding: 0 2rem;
+  }
+
+  .country-section img {
+    height: auto;
+    max-width: 100%;
+  }
+
+  .country-card {
+    margin-top: 2rem;
+  }
+
+  /* individual country details responsive layout */
+  .country-details-card .container-card .grid {
+    grid-template-columns: 1fr;
+    gap: 3.2rem;
+    padding: 0 2rem;
+    text-align: center;
+  }
+
+  .country-details-card .container-card img {
+    max-width: 100%;
+    margin: auto;
+  }
+
+  .country-details-card .infoContainer {
+    gap: 1.6rem;
+    align-items: center;
+  }
+
+  .country-details-card .country-card-backBtn {
+    justify-content: center;
+    margin-top: 2rem;
+  }
+}

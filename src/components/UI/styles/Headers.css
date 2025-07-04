@@ -1,0 +1,153 @@
+header {
+  height: 6.4rem;
+  background-color: rgb(10, 10, 10);
+  width: 100%;
+  animation: fadeInDown 0.4s ease-out;
+
+  & .container {
+    height: 6.4rem;
+  }
+}
+
+nav ul li a {
+  position: relative;
+  display: inline-block;
+  text-transform: uppercase;
+  color: #fff;
+  letter-spacing: 0.1rem;
+  transition: all 0.3s ease-in-out;
+}
+
+nav ul li a:hover {
+  color: #0060fe;
+  transform: scale(1.05);
+}
+
+nav ul li a::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  bottom: -0.4rem;
+  height: 2px;
+  width: 100%;
+  background: linear-gradient(90deg, #00ffe7, #0060fe);
+  transform: scaleX(0);
+  transform-origin: right;
+  transition: transform 0.4s ease-in-out;
+}
+
+nav ul li a:hover::after {
+  transform: scaleX(1);
+  transform-origin: left;
+}
+
+
+nav ul li a.active::after {
+  transform: scaleX(1);
+  transform-origin: left;
+}
+
+
+.logo-container {
+     display: flex;
+    align-items: center;
+    justify-content: flex-start;
+}
+
+.logo-container a {
+  display: flex;
+  align-items: center;
+  text-decoration: none;
+}
+
+.logo-container img {
+    object-fit: contain;
+    height: 3.2rem;
+    width: auto;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.logo-container h1 {
+  font-size: 2.4rem;
+  margin: 0;
+  padding: 0;
+  line-height: 1;
+  color: #fff;
+}
+
+
+.navbar-grid {
+  grid-template-columns: 0.5fr 1fr;
+  align-items: center;
+  height: 6.4rem;
+  padding: 0 3.2rem;
+}
+
+nav ul {
+  display: flex;
+  justify-content: flex-end;
+  /* background-color: yellow; */
+  gap: 3.2rem;
+  color: #fff;
+
+  & li a {
+    color: #fff;
+  }
+}
+
+.active {
+  color: #0060fe;
+}
+
+.ham-menu {
+  display: none;
+}
+
+/* media queries  */
+@media screen and (max-width: 998px) {
+  .menu-web {
+    display: none;
+  }
+
+  .ham-menu {
+    display: flex;
+    align-items: center;
+    margin-bottom: 1rem;
+    justify-content: flex-end;
+  }
+
+  .menu-mobile {
+    position: absolute;
+    top: 6.5rem;
+    left: 0;
+    z-index: 999;
+    backdrop-filter: blur(10px);
+    width: 100%;
+    box-shadow: rgba(255, 252, 252, 0.25) 0px 14px 28px;
+    animation: fadeInDown 0.4s ease-out;
+  }
+
+  .menu-mobile ul {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+
+    & li:first-child {
+      margin-top: 1.2rem;
+    }
+
+    & li:last-child {
+      margin-bottom: 1.2rem;
+    }
+  }
+}
