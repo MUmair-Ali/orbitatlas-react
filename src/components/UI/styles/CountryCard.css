@@ -1,120 +1,160 @@
-.country-card {
-  margin-top: 3.2rem;
-}
-.country-card:hover {
-  transform: scale(1.03);
-  z-index: 1;
-}
-.country-section {
-  margin: 6.4rem auto 9.6rem auto;
-  & .grid {
-    gap: 3.2rem;
-    max-width: 132rem;
-    margin: auto;
-  }
-
-  & img {
-    width: 100%;
-    max-width: 50rem;
-    height: 16rem;
-  }
+.atlas-card {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
 }
 
-/* indivisual card container  */
-.country-details-card {
-  max-width: 100%;
-  margin: 6.4rem auto;
-  box-shadow: rgba(168, 163, 184, 0.15) 0px 48px 100px 0px;
-
-  & .container-card {
-    & .grid {
-      align-items: center;
-    }
-
-    & img {
-      width: 100%;
-      max-width: 30rem;
-      margin-bottom: 0;
-      height: auto;
-      justify-self: center;
-      align-items: center;
-      box-shadow: rgba(255, 255, 255, 0.1) 0px 48px 100px 0px;
-    }
-  }
-
-  & .infoContainer {
-    display: flex;
-    flex-direction: column;
-    gap: 2.4rem;
-  }
-
-  & .country-card-backBtn {
-    width: 100%;
-    display: flex;
-    justify-content: flex-end;
-  }
+.atlas-card-link {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  background-color: var(--surface-elevated);
+  border: 1px solid var(--border-hairline);
+  border-radius: var(--radius-md);
+  overflow: hidden;
+  transition: transform 0.28s var(--ease-out-expo),
+    border-color 0.2s ease,
+    background-color 0.2s ease;
 }
 
-.button {
-   overflow: hidden;
+.atlas-card-link:hover {
+  transform: translateY(-4px);
+  border-color: rgba(84, 199, 255, 0.42);
+  background-color: var(--surface-hover);
 }
 
-.button-text {
-  transform: translateX(15px);
-  font-weight: 700;
-  transition-duration: 0.3s;
+.atlas-flag-frame {
+  width: 100%;
+  aspect-ratio: 3 / 2;
+  background-color: #0b0d12;
+  overflow: hidden;
+  border-bottom: 1px solid var(--border-hairline);
 }
 
-.iconer {
-  transform: translateY(35px);
-  transition-duration: 0.3s;
+.atlas-flag-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform 0.45s var(--ease-out-expo);
 }
 
-.button:hover .button-text {
-  transform: translateX(0px);
+.atlas-card-link:hover .atlas-flag-img {
+  transform: scale(1.04);
 }
 
-.button:hover .iconer {
-  transform: translateY(2px);
+.atlas-flag-fallback {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--font-mono);
+  font-size: 1.5rem;
+  color: var(--text-muted);
+  background: linear-gradient(135deg, #0b0d12, #141925);
 }
 
-@media screen and (max-width: 768px) {
-  /* country section grid layout adjustments */
-  .country-section .grid {
-    grid-template-columns: 1fr;
-    gap: 2rem;
-    padding: 0 2rem;
-  }
+.atlas-card-body {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  padding: 1.25rem 1.35rem 1.4rem;
+}
 
-  .country-section img {
-    height: auto;
-    max-width: 100%;
-  }
+.atlas-card-region {
+  font-family: var(--font-mono);
+  font-size: 0.74rem;
+  color: var(--accent-sky);
+  margin-bottom: 0.4rem;
+}
 
-  .country-card {
-    margin-top: 2rem;
-  }
+.atlas-card-title {
+  font-size: 1.3rem;
+  font-weight: 600;
+  line-height: 1.2;
+  color: var(--text-primary);
+  margin-bottom: 1rem;
+  display: -webkit-box;
+  -webkit-line-clamp: 1;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
 
-  /* individual country details responsive layout */
-  .country-details-card .container-card .grid {
-    grid-template-columns: 1fr;
-    gap: 3.2rem;
-    padding: 0 2rem;
-    text-align: center;
-  }
+.atlas-card-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+  padding-top: 0.85rem;
+  margin-bottom: 1.25rem;
+  border-top: 1px solid var(--border-hairline);
+}
 
-  .country-details-card .container-card img {
-    max-width: 100%;
-    margin: auto;
-  }
+.atlas-meta-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.75rem;
+  font-size: 0.875rem;
+}
 
-  .country-details-card .infoContainer {
-    gap: 1.6rem;
-    align-items: center;
-  }
+.atlas-meta-row dt {
+  color: var(--text-muted);
+  flex-shrink: 0;
+}
 
-  .country-details-card .country-card-backBtn {
-    justify-content: center;
-    margin-top: 2rem;
-  }
+.atlas-meta-row dd {
+  color: var(--text-secondary);
+  text-align: right;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.atlas-card-link:active {
+  transform: translateY(-1px) scale(0.99);
+}
+
+.atlas-card-cta {
+  position: relative;
+  margin-top: auto;
+  align-self: flex-start;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding-bottom: 0.18rem;
+  font-size: 0.88rem;
+  font-weight: 600;
+  color: var(--text-primary);
+  transition: color 0.2s ease;
+}
+
+.atlas-card-cta::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 1px;
+  background: linear-gradient(90deg, var(--accent-azure), var(--accent-sky));
+  transform: scaleX(0);
+  transform-origin: right center;
+  transition: transform 0.34s var(--ease-out-expo);
+}
+
+.atlas-card-cta svg {
+  color: var(--accent-sky);
+  transition: transform 0.28s var(--ease-out-expo);
+}
+
+.atlas-card-link:hover .atlas-card-cta {
+  color: var(--accent-sky);
+}
+
+.atlas-card-link:hover .atlas-card-cta::after {
+  transform: scaleX(1);
+  transform-origin: left center;
+}
+
+.atlas-card-link:hover .atlas-card-cta svg {
+  transform: translateX(5px);
 }

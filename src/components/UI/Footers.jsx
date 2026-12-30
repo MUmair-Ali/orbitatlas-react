@@ -1,61 +1,77 @@
-
-import './styles/Footers.css'
-import { IoCallSharp } from "react-icons/io5";
-import { MdPlace } from "react-icons/md";
-import { TbMailPlus } from "react-icons/tb";
-import footerContent from '../../api/footer.json'
-import { NavLink } from 'react-router-dom';
 import { memo } from 'react';
+import { NavLink } from 'react-router-dom';
+import { IoCallSharp } from 'react-icons/io5';
+import { MdPlace } from 'react-icons/md';
+import { TbMailPlus } from 'react-icons/tb';
+import { HiOutlineArrowUpRight } from 'react-icons/hi2';
+import footerContent from '../../api/footer.json';
+import './styles/Footers.css';
+
+const iconMap = {
+  IoCallSharp: <IoCallSharp aria-hidden="true" />,
+  MdPlace: <MdPlace aria-hidden="true" />,
+  TbMailPlus: <TbMailPlus aria-hidden="true" />,
+};
 
 const Footers = memo(() => {
+  return (
+    <footer className="site-footer">
+      <div className="container">
+        <div className="footer-top">
+          <div className="footer-brand-col">
+            <p className="footer-kicker mono">Explore Beyond Borders</p>
+            <p className="footer-tagline">
+              An interactive world atlas exploring the geography, populations,
+              and remarkable facts of nations across the globe.
+            </p>
+            <NavLink to="/country" className="btn-text-link footer-cta-link">
+              Open Country Atlas
+              <HiOutlineArrowUpRight aria-hidden="true" />
+            </NavLink>
+          </div>
 
-    const iconMap = {
-            "IoCallSharp": <IoCallSharp />,
-            "MdPlace": <MdPlace />,
-            "TbMailPlus": <TbMailPlus />
-        }
-
-    return(
-        <footer className='footer-section'>
-            <div className='container grid grid-three-cols'>
-                {
-                    footerContent.map(currContent => {
-                        const {title, value, icon} = currContent
-
-                        return (
-                            <div className='footer-contact' key={title}>
-                                <div className='icon'>{iconMap[icon]}</div>
-                                <div className='footer-contact-text'>
-                                    <p>{title}</p>
-                                    <p>{value}</p>
-                                </div>
-                            </div>
-                        )
-                    })
-                }
-
-            </div>
-            <div className='copyright-area'>
-                <div className='container'>
-                    <div className='grid grid-two-cols'>
-                        <div className='copyright-text'>
-                            <p>Copyright &copy; 2025, All Rights Reserved
-                            <NavLink to="https://github.com/MUmair-Ali">M.Umair Ali</NavLink>
-                            </p>
-                        </div>
-                        <div className='footer-menu'>
-                            <ul>
-                                <li><NavLink to='/'>Home</NavLink></li>
-                                <li><NavLink to='/about'>About</NavLink></li>
-                                <li><NavLink to='/country'>Country</NavLink></li>
-                                <li><NavLink to='/contact'>Contact</NavLink></li>
-                            </ul>
-                        </div>
-                    </div>
+          <div className="footer-contact-grid">
+            {footerContent.map(({ title, value, icon }) => (
+              <div className="footer-contact-item" key={title}>
+                <span className="footer-contact-icon">{iconMap[icon]}</span>
+                <div>
+                  <p className="footer-contact-label">{title}</p>
+                  <p className="footer-contact-value">{value}</p>
                 </div>
-            </div>
-        </footer>
-    )
-})
+              </div>
+            ))}
+          </div>
+        </div>
 
-export default Footers
+        {/* Monumental editorial closing display mark */}
+        <div className="footer-monument" aria-hidden="true">
+          <span className="footer-display-word">OrbitAtlas</span>
+        </div>
+
+        <div className="footer-bottom">
+          <p className="footer-copyright">
+            Copyright &copy; 2025, All Rights Reserved
+            <span className="meta-sep" aria-hidden="true">·</span>
+            <a
+              href="https://github.com/MUmair-Ali"
+              target="_blank"
+              rel="noreferrer"
+              className="footer-author"
+            >
+              M.Umair Ali
+            </a>
+          </p>
+
+          <nav className="footer-links" aria-label="Footer navigation">
+            <NavLink to="/">Home</NavLink>
+            <NavLink to="/about">About</NavLink>
+            <NavLink to="/country">Country</NavLink>
+            <NavLink to="/contact">Contact</NavLink>
+          </nav>
+        </div>
+      </div>
+    </footer>
+  );
+});
+
+export default Footers;

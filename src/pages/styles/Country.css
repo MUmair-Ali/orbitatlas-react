@@ -1,0 +1,78 @@
+.country-page {
+  min-height: 100vh;
+  padding: calc(var(--header-height) + clamp(3rem, 6vw, 5.5rem)) 0
+    clamp(4.5rem, 9vw, 7.5rem);
+  background: radial-gradient(
+    ellipse 70% 40% at 50% 0%,
+    rgba(0, 96, 254, 0.08) 0%,
+    rgba(7, 8, 11, 0) 65%
+  );
+}
+
+.country-page-header {
+  max-width: 680px;
+  margin-bottom: clamp(2.5rem, 5vw, 4rem);
+}
+
+.country-page-title {
+  font-size: clamp(2.4rem, 5vw, 4.1rem);
+  font-weight: 700;
+  margin-bottom: 1rem;
+}
+
+.country-page-lead {
+  font-size: clamp(1rem, 1.3vw, 1.12rem);
+  color: var(--text-secondary);
+}
+
+.atlas-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 1.5rem;
+}
+
+.country-state-box {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 1rem;
+  padding: 5rem 1.5rem;
+  border: 1px solid var(--border-hairline);
+  border-radius: var(--radius-md);
+  background-color: var(--surface-elevated);
+}
+
+.country-error-text {
+  color: var(--danger);
+  font-size: 1rem;
+}
+
+.country-empty-title {
+  font-size: 1.25rem;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.country-empty-desc {
+  color: var(--text-secondary);
+  margin-bottom: 0.5rem;
+}
+
+@media (max-width: 1200px) {
+  .atlas-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 860px) {
+  .atlas-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 540px) {
+  .atlas-grid {
+    grid-template-columns: 1fr;
+  }
+}

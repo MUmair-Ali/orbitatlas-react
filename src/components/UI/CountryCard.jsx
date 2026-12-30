@@ -1,41 +1,66 @@
+import { memo, useState } from 'react';
+import { NavLink } from 'react-router-dom';
+import { HiOutlineArrowRight } from 'react-icons/hi2';
+import './styles/CountryCard.css';
 
-import { NavLink } from 'react-router-dom'
-import './styles/CountryCard.css'
+const CountryCard = memo(({ country }) => {
+  const { flags, name, population, region, capital } = country;
+  const [imgFailed, setImgFailed] = useState(false);
 
+  const commonName = name?.common || 'Unknown';
+  const capitalName = capital?.[0] || 'No capital';
+  const flagSrc = flags?.svg || flags?.png;
 
-const CountryCard = ({country}) => {
-
-    const {flags, name, population, region, capital} = country
-
-    return <li key={country.cca3} className='country-card card' >
-            <div className='container-card bg-blue-box'>
-                <img src={flags.svg} alt={flags.alt} />
-                <div className='countryInfo'>
-                    <p className='card-title'>{name.common.length > 10 ? name.common.substring(0, 10) + '...' : name.common}</p>
-                    <p>
-                        <span className='card-description'>Population: </span>
-                        {population.toLocaleString()}
-                    </p>
-                    <p>
-                        <span className='card-description'>Region: </span>
-                        {region}
-                    </p>
-                    <p>
-                        <span className='card-description'>Capital: </span>
-                        {capital[0]}
-                    </p>
-                    <NavLink to={`/country/${name.common}`}>
-                        <button className='button'>
-                            <p className="button-text">Learn More</p> 
-                            <p className="iconer">
-                                <svg height="24" width="24" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path d="M0 0h24v24H0z" fill="none"></path><path d="M16.172 11l-5.364-5.364 1.414-1.414L20 12l-7.778 7.778-1.414-1.414L16.172 13H4v-2z" fill="currentColor"></path>
-                            </svg>
-                            </p>  
-                        </button>
-                    </NavLink>
-                </div>
+  return (
+    <li className="atlas-card">
+      <NavLink
+        to={`/country/${encodeURIComponent(commonName)}`}
+        className="atlas-card-link"
+      >
+        <div className="atlas-flag-frame">
+          {flagSrc && !imgFailed ? (
+            <img
+              src={flagSrc}
+              alt={flags?.alt || `Flag of ${commonName}`}
+              loading="lazy"
+              referrerPolicy="no-referrer"
+              className="atlas-flag-img"
+              onError={() => setImgFailed(true)}
+            />
+          ) : (
+            <div className="atlas-flag-fallback" aria-hidden="true">
+              <span>{commonName.slice(0, 2).toUpperCase()}</span>
             </div>
-        </li>
-}
+          )}
+        </div>
 
-export default CountryCard
+        <div className="atlas-card-body">
+          <p className="atlas-card-region">{region || 'Global'}</p>
+          <h2 className="atlas-card-title">{commonName}</h2>
+
+          <dl className="atlas-card-meta">
+            <div className="atlas-meta-row">
+              <dt>Capital</dt>
+              <dd>{capitalName}</dd>
+            </div>
+            <div className="atlas-meta-row">
+              <dt>Population</dt>
+              <dd className="mono">
+                {typeof population === 'number'
+                  ? population.toLocaleString('en-US')
+                  : '—'}
+              </dd>
+            </div>
+          </dl>
+
+          <span className="atlas-card-cta">
+            Learn More
+            <HiOutlineArrowRight aria-hidden="true" />
+          </span>
+        </div>
+      </NavLink>
+    </li>
+  );
+});
+
+export default CountryCard;

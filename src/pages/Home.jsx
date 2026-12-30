@@ -1,162 +1,395 @@
+import { memo, useEffect, useRef, useState } from 'react';
 import { NavLink } from 'react-router-dom';
-import About from './About';
+import gsap from 'gsap';
+import { ScrollTrigger } from 'gsap/ScrollTrigger';
+import { HiOutlineArrowRight, HiOutlineArrowDown } from 'react-icons/hi2';
+import { useGlobeStage } from '../context/GlobeStageContext';
+import {
+  FEATURED_CHAPTERS,
+  WORLD_OVERVIEW,
+  formatPopulation,
+} from '../data/featuredCoords';
 import './styles/Home.css';
-import { memo } from 'react';
+
+gsap.registerPlugin(ScrollTrigger);
+
+const REGIONS = ['Africa', 'Americas', 'Asia', 'Europe', 'Oceania'];
 
 const Home = memo(() => {
-  return (
-    <>
-      <main className='hero-section main'>
-        <div className='container grid grid-two-cols'>
-          <div className='hero-content'>
-            <h1 className='heading-xl'>
-              Explore <span className='brand-name'>Altas</span>, One <span className='brand-name'>Orbit</span> at a Time
-            </h1>
-            <p className='paragraph'>
-              Discover the history, culture, and beauty of every nation. Sort, search, and filter through countries to find the details you need.
-            </p>
-            <NavLink to='/country'>
-              <button className='explore-btn'>
-                <span className="IconContainer">
-                  <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 156 78" className="telescope">
-                    <path
-                      fill="url(#telescope-grad-0)"
-                      d="M10.3968 78C10.6002 78 32 72.831 32 72.831C29.5031 68.7434 27.3945 63.5193 26.0258 57.947C24.6386 52.3381 24.0837 46.7841 24.3982 42L3.38683 47.0957C0.0205717 47.9206 -1.0152 55.4725 1.09333 63.9959C3.05409 72.0061 7.10469 78 10.3968 78Z"
-                    />
-                    <path
-                      fill="url(#telescope-grad-1)"
-                      d="M63.0824 25L34.8099 32.0351C33.7675 32.2957 32.8714 33.0215 32.1582 34.1382C31.6096 34.9943 31.1524 36.0738 30.8049 37.3393C30.5489 38.2513 30.366 39.2563 30.238 40.3544C29.6894 44.7839 30.0734 50.5348 31.5547 56.6207C33.0177 62.7067 35.2854 67.9925 37.7725 71.6587C38.3942 72.5707 39.016 73.371 39.6561 74.0596C40.5339 75.0274 41.43 75.7718 42.3078 76.2743C43.1307 76.7396 43.9536 77 44.74 77C45.0326 77 45.3252 76.9628 45.5995 76.8883L72.5919 70.1698L74 69.8164C69.867 64.1027 66.6484 56.1184 64.7282 48.1527C62.7532 39.9451 62.1497 31.8306 63.0094 25.3166C63.0458 25.2233 63.0643 25.1117 63.0824 25Z"
-                    />
-                    <path
-                      fill="url(#telescope-grad-2)"
-                      d="M155.865 50.9153L144.361 3.54791C143.844 1.43031 141.964 0 139.88 0C139.512 0 139.143 0.0371509 138.774 0.130028L75.0921 15.8448C74.3361 16.0306 73.654 16.4021 73.0271 16.9594C72.1239 17.7581 71.3493 18.9284 70.7411 20.3958C70.3537 21.3246 70.0403 22.3648 69.7823 23.4979C68.4731 29.2935 68.7683 37.7267 70.9621 46.7544C73.2115 55.9863 76.9358 63.7509 80.8447 68.2277C81.6375 69.1194 82.4303 69.8995 83.2229 70.5125C83.4259 70.6795 83.6654 70.8283 83.9051 70.9581C85.6752 71.9798 87.7955 72.2584 89.7865 71.7571L152.492 56.5065C154.962 55.912 156.474 53.4044 155.865 50.9153Z"
-                    />
-                    <defs>
-                      <linearGradient id="telescope-grad-0" x1="0" y1="0" x2="156" y2="0" gradientUnits="userSpaceOnUse">
-                        <stop offset="0%" stopColor="var(--accent)" />
-                        <stop offset="100%" stopColor="var(--accent-dark)" />
-                      </linearGradient>
-                      <linearGradient id="telescope-grad-1" x1="0" y1="0" x2="156" y2="0" gradientUnits="userSpaceOnUse">
-                        <stop offset="0%" stopColor="var(--accent)" />
-                        <stop offset="100%" stopColor="var(--accent-dark)" />
-                      </linearGradient>
-                      <linearGradient id="telescope-grad-2" x1="0" y1="0" x2="156" y2="0" gradientUnits="userSpaceOnUse">
-                        <stop offset="0%" stopColor="var(--accent)" />
-                        <stop offset="100%" stopColor="var(--accent-dark)" />
-                      </linearGradient>
-                    </defs>
-                  </svg>
+  const pageRef = useRef(null);
+  const progressBarRef = useRef(null);
+  const [activeChapterId, setActiveChapterId] = useState(null);
+  const { globeStateRef, introComplete } = useGlobeStage();
 
-                  <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 104 69" className="tripod">
-                    <path strokeLinecap="round" strokeWidth="11" stroke="url(#tripod-grad-0)" d="M98.4336 63.3406L52 5.99991" />
-                    <path strokeLinecap="round" strokeWidth="11" stroke="url(#tripod-grad-1)" d="M52.4336 6L6.00004 63.3407" />
-                    <path strokeLinecap="round" strokeWidth="11" stroke="url(#tripod-grad-2)" d="M52 63L52 6" />
-                    <defs>
-                      <linearGradient id="tripod-grad-0" x1="0" y1="0" x2="104" y2="0" gradientUnits="userSpaceOnUse">
-                        <stop offset="0%" stopColor="var(--accent)" />
-                        <stop offset="100%" stopColor="var(--accent-dark)" />
-                      </linearGradient>
-                      <linearGradient id="tripod-grad-1" x1="0" y1="0" x2="104" y2="0" gradientUnits="userSpaceOnUse">
-                        <stop offset="0%" stopColor="var(--accent)" />
-                        <stop offset="100%" stopColor="var(--accent-dark)" />
-                      </linearGradient>
-                      <linearGradient id="tripod-grad-2" x1="0" y1="0" x2="104" y2="0" gradientUnits="userSpaceOnUse">
-                        <stop offset="0%" stopColor="var(--accent)" />
-                        <stop offset="100%" stopColor="var(--accent-dark)" />
-                      </linearGradient>
-                    </defs>
-                  </svg>
-                </span>
-                <span className="text">Explore</span>
-              </button>
-            </NavLink>
+  useEffect(() => {
+    const prefersReduced =
+      typeof window !== 'undefined' &&
+      window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+
+    const ctx = gsap.context(() => {
+      // Overall scroll progress hairline
+      if (progressBarRef.current) {
+        gsap.to(progressBarRef.current, {
+          scaleY: 1,
+          ease: 'none',
+          scrollTrigger: {
+            trigger: pageRef.current,
+            start: 'top top',
+            end: 'bottom bottom',
+            scrub: true,
+          },
+        });
+      }
+
+      const setHeroPose = () => {
+        setActiveChapterId(null);
+        Object.assign(globeStateRef.current, {
+          x: 1.58,
+          y: 0.02,
+          mobileX: 0,
+          mobileY: -0.45,
+          scale: 1.04,
+          camZ: 6.75,
+          focusLat: undefined,
+          focusLng: undefined,
+          activeCountry: null,
+          autoRotateSpeed: 0.34,
+          showMarkers: true,
+        });
+      };
+
+      // Hero stage trigger
+      ScrollTrigger.create({
+        trigger: '.scrolly-hero',
+        start: 'top top',
+        end: 'bottom 45%',
+        onEnter: () => {
+          if (introComplete) setHeroPose();
+        },
+        onEnterBack: setHeroPose,
+      });
+
+      const setOverviewPose = () => {
+        setActiveChapterId('world');
+        Object.assign(globeStateRef.current, {
+          x: 0,
+          y: -0.14,
+          mobileX: 0,
+          mobileY: -0.25,
+          scale: 1.15,
+          camZ: 6.45,
+          focusLat: undefined,
+          focusLng: undefined,
+          activeCountry: null,
+          autoRotateSpeed: 0.28,
+          showMarkers: true,
+        });
+      };
+
+      // Global overview scale chapter
+      ScrollTrigger.create({
+        trigger: '.scrolly-overview',
+        start: 'top 65%',
+        end: 'bottom 35%',
+        onEnter: setOverviewPose,
+        onEnterBack: setOverviewPose,
+      });
+
+      if (!prefersReduced) {
+        gsap.from('.overview-reveal', {
+          y: 28,
+          opacity: 0,
+          duration: 0.75,
+          stagger: 0.1,
+          ease: 'power3.out',
+          scrollTrigger: {
+            trigger: '.scrolly-overview',
+            start: 'top 76%',
+            once: true,
+          },
+        });
+      }
+
+      // Nation-by-nation 3D orbital rotation chapters
+      FEATURED_CHAPTERS.forEach((chapter) => {
+        const el = document.getElementById(`chapter-${chapter.id}`);
+        if (!el) return;
+
+        const targetX = chapter.align === 'left' ? 1.82 : -1.82;
+
+        const activateChapter = () => {
+          setActiveChapterId(chapter.countryName);
+          Object.assign(globeStateRef.current, {
+            x: targetX,
+            y: 0.04,
+            mobileX: 0,
+            mobileY: -0.35,
+            scale: 1.18,
+            camZ: 6.15,
+            focusLat: chapter.lat,
+            focusLng: chapter.lng,
+            activeCountry: chapter.countryName,
+            showMarkers: true,
+          });
+        };
+
+        ScrollTrigger.create({
+          trigger: el,
+          start: 'top 62%',
+          end: 'bottom 38%',
+          onEnter: activateChapter,
+          onEnterBack: activateChapter,
+        });
+
+        if (!prefersReduced) {
+          gsap.from(el.querySelectorAll('.chapter-reveal'), {
+            y: 30,
+            opacity: 0,
+            duration: 0.72,
+            stagger: 0.08,
+            ease: 'power3.out',
+            scrollTrigger: {
+              trigger: el,
+              start: 'top 75%',
+              once: true,
+            },
+          });
+        }
+      });
+
+      const setRegionsPose = () => {
+        setActiveChapterId('explore');
+        Object.assign(globeStateRef.current, {
+          x: 0,
+          y: -1.72,
+          mobileX: 0,
+          mobileY: -1.48,
+          scale: 1.48,
+          camZ: 6.65,
+          focusLat: undefined,
+          focusLng: undefined,
+          activeCountry: null,
+          autoRotateSpeed: 0.2,
+          showMarkers: false,
+        });
+      };
+
+      // Closing regions horizon portal
+      ScrollTrigger.create({
+        trigger: '.scrolly-regions',
+        start: 'top 68%',
+        end: 'bottom bottom',
+        onEnter: setRegionsPose,
+        onEnterBack: setRegionsPose,
+      });
+    }, pageRef);
+
+    return () => ctx.revert();
+  }, [globeStateRef, introComplete]);
+
+  // Choreograph Hero text entrance seamlessly as the 3D Earth glides right from center
+  useEffect(() => {
+    const prefersReduced =
+      typeof window !== 'undefined' &&
+      window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    if (!introComplete || prefersReduced || !pageRef.current) return;
+
+    const ctx = gsap.context(() => {
+      gsap.fromTo(
+        '.hero-reveal',
+        { y: 26, opacity: 0, clipPath: 'inset(0% 0% 18% 0%)' },
+        {
+          y: 0,
+          opacity: 1,
+          clipPath: 'inset(0% 0% 0% 0%)',
+          duration: 0.82,
+          delay: 0.12,
+          stagger: 0.085,
+          ease: 'power3.out',
+          clearProps: 'transform,opacity,clipPath',
+        },
+      );
+    }, pageRef);
+
+    return () => ctx.revert();
+  }, [introComplete]);
+
+  const handleJumpToChapter = (id) => {
+    const target = document.getElementById(id);
+    if (target) {
+      target.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
+  };
+
+  return (
+    <div ref={pageRef} className="home-scrolly">
+      {/* Minimal vertical scroll progress rail */}
+      <aside className="scroll-progress-rail" aria-label="Story progress">
+        <div className="scroll-progress-track">
+          <div ref={progressBarRef} className="scroll-progress-fill" />
+        </div>
+        <div className="scroll-chapter-ticks">
+          {FEATURED_CHAPTERS.map((ch) => (
+            <button
+              key={ch.id}
+              type="button"
+              className={`scroll-tick-btn ${activeChapterId === ch.countryName ? 'is-active' : ''}`}
+              onClick={() => handleJumpToChapter(`chapter-${ch.id}`)}
+              title={ch.countryName}
+              aria-label={`Jump to ${ch.countryName}`}
+            >
+              <span className="scroll-tick-line" />
+              <span className="scroll-tick-label">{ch.indexLabel}</span>
+            </button>
+          ))}
+        </div>
+      </aside>
+
+      {/* ACT 1 — HERO */}
+      <section className="scrolly-hero">
+        <div className="container hero-inner">
+          <div className="hero-content">
+            <h1 className="hero-title hero-reveal">
+              Explore <span className="hero-accent">Atlas</span>, One Orbit at a Time
+            </h1>
+            <p className="hero-subtitle hero-reveal">
+              Discover the history, culture, and beauty of every nation. Sort,
+              search, and filter through countries to find the details you need.
+            </p>
+            <div className="hero-cta-row hero-reveal">
+              <NavLink to="/country" className="btn-primary">
+                <span className="btn-label">Explore Countries</span>
+                <HiOutlineArrowRight className="btn-icon" aria-hidden="true" />
+              </NavLink>
+              <NavLink to="/about" className="btn-text-link">
+                <span>World Facts</span>
+                <HiOutlineArrowRight aria-hidden="true" />
+              </NavLink>
+            </div>
           </div>
 
-          <div className='hero-image'>
-            <div className='banner-image'>
-                          <div id="star-1">
-                <div className="curved-corner-star">
-                  <div id="curved-corner-bottomright"></div>
-                  <div id="curved-corner-bottomleft"></div>
-                </div>
-                <div className="curved-corner-star">
-                  <div id="curved-corner-topright"></div>
-                  <div id="curved-corner-topleft"></div>
-                </div>
-              </div>
+          <button
+            type="button"
+            className="hero-scroll-cue hero-reveal"
+            onClick={() => handleJumpToChapter('overview-section')}
+            aria-label="Scroll to world overview"
+          >
+            <span>Scroll to orbit</span>
+            <HiOutlineArrowDown className="scroll-cue-arrow" aria-hidden="true" />
+          </button>
+        </div>
+      </section>
 
-              <div id="star-2">
-                <div className="curved-corner-star">
-                  <div id="curved-corner-bottomright"></div>
-                  <div id="curved-corner-bottomleft"></div>
-                </div>
-                <div className="curved-corner-star">
-                  <div id="curved-corner-topright"></div>
-                  <div id="curved-corner-topleft"></div>
-                </div>
-              </div>
+      {/* ACT 2 — SCALE OF OUR WORLD */}
+      <section id="overview-section" className="scrolly-overview">
+        <div className="container overview-inner">
+          <p className="chapter-kicker overview-reveal">Planetary Overview</p>
+          <h2 className="overview-title overview-reveal">
+            195 nations suspended across one shared sphere.
+          </h2>
+          <p className="overview-copy overview-reveal">
+            {WORLD_OVERVIEW?.interestingFact}
+          </p>
 
-              <div id="star-3">
-                <div className="curved-corner-star">
-                  <div id="curved-corner-bottomright"></div>
-                  <div id="curved-corner-bottomleft"></div>
-                </div>
-                <div className="curved-corner-star">
-                  <div id="curved-corner-topright"></div>
-                  <div id="curved-corner-topleft"></div>
-                </div>
-              </div>
-
-              <div id="star-4">
-                <div className="curved-corner-star">
-                  <div id="curved-corner-bottomright"></div>
-                  <div id="curved-corner-bottomleft"></div>
-                </div>
-                <div className="curved-corner-star">
-                  <div id="curved-corner-topright"></div>
-                  <div id="curved-corner-topleft"></div>
-                </div>
-              </div>
-
-              <div id="star-5">
-                <div className="curved-corner-star">
-                  <div id="curved-corner-bottomright"></div>
-                  <div id="curved-corner-bottomleft"></div>
-                </div>
-                <div className="curved-corner-star">
-                  <div id="curved-corner-topright"></div>
-                  <div id="curved-corner-topleft"></div>
-                </div>
-              </div>
-
-              <div id="star-6">
-                <div className="curved-corner-star">
-                  <div id="curved-corner-bottomright"></div>
-                  <div id="curved-corner-bottomleft"></div>
-                </div>
-                <div className="curved-corner-star">
-                  <div id="curved-corner-topright"></div>
-                  <div id="curved-corner-topleft"></div>
-                </div>
-              </div>
-
-              <div id="star-7">
-                <div className="curved-corner-star">
-                  <div id="curved-corner-bottomright"></div>
-                  <div id="curved-corner-bottomleft"></div>
-                </div>
-                <div className="curved-corner-star">
-                  <div id="curved-corner-topright"></div>
-                  <div id="curved-corner-topleft"></div>
-                </div>
-              </div>
+          <div className="overview-metrics overview-reveal">
+            <div className="overview-metric">
+              <span className="metric-num mono">195</span>
+              <span className="metric-label">Recognized countries</span>
+            </div>
+            <div className="overview-metric">
+              <span className="metric-num mono">193</span>
+              <span className="metric-label">UN member states</span>
+            </div>
+            <div className="overview-metric">
+              <span className="metric-num mono">2</span>
+              <span className="metric-label">Observer states</span>
             </div>
           </div>
         </div>
-      </main>
-      <About />
-    </>
-  )
-})
+      </section>
 
-export default Home
+      {/* ACT 3 — SCROLL-DRIVEN 3D DESTINATION CHAPTERS */}
+      <div className="scrolly-chapters" id="world-tour">
+        {FEATURED_CHAPTERS.map((chapter) => (
+          <section
+            key={chapter.id}
+            id={`chapter-${chapter.id}`}
+            className={`scrolly-chapter align-${chapter.align}`}
+          >
+            <div className="container chapter-grid">
+              <article className="chapter-editorial">
+                <p className="chapter-kicker chapter-reveal">
+                  {chapter.indexLabel}. Featured Destination
+                </p>
+                <h2 className="chapter-title chapter-reveal">
+                  {chapter.countryName}
+                </h2>
+                <div className="meta-line chapter-reveal">
+                  <span>Capital {chapter.capital}</span>
+                  <span className="meta-sep" aria-hidden="true">·</span>
+                  <span>Pop. {formatPopulation(chapter.population)}</span>
+                  <span className="meta-sep" aria-hidden="true">·</span>
+                  <span>{chapter.coordLabel}</span>
+                </div>
+                <p className="chapter-fact chapter-reveal">
+                  {chapter.interestingFact}
+                </p>
+                <div className="chapter-actions chapter-reveal">
+                  <NavLink
+                    to={`/country/${encodeURIComponent(chapter.countryName)}`}
+                    className="btn-text-link"
+                  >
+                    <span>Inspect {chapter.countryName}</span>
+                    <HiOutlineArrowRight aria-hidden="true" />
+                  </NavLink>
+                </div>
+              </article>
+            </div>
+          </section>
+        ))}
+      </div>
+
+      {/* ACT 4 — CONTINENTAL PORTAL */}
+      <section className="scrolly-regions">
+        <div className="container regions-inner">
+          <div className="regions-header">
+            <p className="chapter-kicker">Continue Exploring</p>
+            <h2 className="regions-title">Navigate by region</h2>
+            <p className="regions-subtitle">
+              Open the complete directory to search, sort alphabetically or by
+              population, and inspect official profiles from across the globe.
+            </p>
+          </div>
+
+          <div className="regions-list">
+            {REGIONS.map((region, idx) => (
+              <NavLink
+                key={region}
+                to={`/country?region=${encodeURIComponent(region)}`}
+                className="region-row"
+              >
+                <span className="region-index mono">
+                  {String(idx + 1).padStart(2, '0')}
+                </span>
+                <span className="region-name">{region}</span>
+                <HiOutlineArrowRight className="region-arrow" aria-hidden="true" />
+              </NavLink>
+            ))}
+          </div>
+
+          <div className="regions-cta">
+            <NavLink to="/country" className="btn-primary">
+              <span className="btn-label">Open Full Country Atlas</span>
+              <HiOutlineArrowRight className="btn-icon" aria-hidden="true" />
+            </NavLink>
+            <NavLink to="/contact" className="btn-ghost">
+              <span className="btn-label">Get in Touch</span>
+            </NavLink>
+          </div>
+        </div>
+      </section>
+    </div>
+  );
+});
+
+export default Home;

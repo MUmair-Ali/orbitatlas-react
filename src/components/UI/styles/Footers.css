@@ -1,73 +1,161 @@
-.footer-contact {
-  height: 10rem;
-  display: flex;
-  gap: 2.4rem;
-  align-items: center;
-
-  & .icon {
-    color: #3a4ed5;
-    font-size: 3rem;
-
-    & .icon:nth-child(2) {
-      rotate: 90deg;
-    }
-  }
-}
-
-.footer-contact-text {
-  display: flex;
-  flex-direction: column;
-  gap: 0.6rem;
-
-  & p {
-    font-size: 1.5rem;
-    color: #757575;
-  }
-
-  & p:first-child {
-    font-size: 1.7rem;
-    font-weight: bold;
-    color: #fff;
-  }
-}
-
-.footer-menu {
-  & ul {
-    display: flex;
-    justify-content: end;
-  }
-}
-
-ul {
-  margin: 0px;
-  padding: 0px;
-}
-.footer-section {
-  background: #151414;
+.site-footer {
   position: relative;
+  z-index: 2;
+  background-color: #07080b;
+  border-top: 1px solid var(--border-hairline);
+  padding: clamp(4rem, 8vw, 6.5rem) 0 2.5rem;
+  overflow: hidden;
 }
 
-.copyright-area {
-  background: #202020;
-  padding: 25px 0;
+.footer-top {
+  display: grid;
+  grid-template-columns: minmax(240px, 1.05fr) 1.95fr;
+  gap: clamp(2.5rem, 6vw, 5rem);
+  padding-bottom: clamp(2.5rem, 5vw, 4rem);
+  border-bottom: 1px solid var(--border-hairline);
 }
-.copyright-text p {
-  margin: 0;
-  font-size: 14px;
-  color: #878787;
+
+.footer-kicker {
+  font-size: 0.78rem;
+  letter-spacing: 0.08em;
+  color: var(--accent-sky);
+  margin-bottom: 1rem;
 }
-.copyright-text p a {
-  color: #3a4ed5;
-  margin-left: 0.6rem;
+
+.footer-tagline {
+  font-size: 1rem;
+  color: var(--text-secondary);
+  max-width: 38ch;
+  line-height: 1.65;
+  margin-bottom: 1.5rem;
 }
-.footer-menu li {
-  display: inline-block;
-  margin-left: 20px;
+
+.footer-cta-link {
+  font-size: 0.92rem;
 }
-.footer-menu li:hover a {
-  color: #3a4ed5;
+
+.footer-contact-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 2rem;
+  align-items: start;
 }
-.footer-menu li a {
-  font-size: 14px;
-  color: #878787;
+
+.footer-contact-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.9rem;
+}
+
+.footer-contact-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  margin-top: 0.15rem;
+  font-size: 1.25rem;
+  color: var(--accent-sky);
+  flex-shrink: 0;
+}
+
+.footer-contact-label {
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--text-primary);
+  margin-bottom: 0.25rem;
+}
+
+.footer-contact-value {
+  font-size: 0.92rem;
+  color: var(--text-secondary);
+  word-break: break-word;
+}
+
+/* Monumental closing typography band */
+.footer-monument {
+  padding: clamp(2rem, 5vw, 3.5rem) 0;
+  border-bottom: 1px solid var(--border-hairline);
+  display: flex;
+  justify-content: center;
+  overflow: hidden;
+}
+
+.footer-display-word {
+  font-size: clamp(3.4rem, 15.5vw, 13rem);
+  font-weight: 700;
+  line-height: 0.86;
+  letter-spacing: -0.055em;
+  color: rgba(244, 246, 250, 0.92);
+  background: linear-gradient(
+    180deg,
+    rgba(244, 246, 250, 0.92) 0%,
+    rgba(84, 199, 255, 0.35) 100%
+  );
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  user-select: none;
+  white-space: nowrap;
+}
+
+.footer-bottom {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1.25rem;
+  padding-top: 2rem;
+}
+
+.footer-copyright {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.55rem;
+  font-size: 0.875rem;
+  color: var(--text-muted);
+}
+
+.footer-author {
+  color: var(--accent-sky);
+  font-weight: 500;
+  transition: color 0.18s ease;
+}
+
+.footer-author:hover {
+  color: var(--text-primary);
+}
+
+.footer-links {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 1.75rem;
+}
+
+.footer-links a {
+  font-size: 0.875rem;
+  color: var(--text-secondary);
+  transition: color 0.18s ease;
+}
+
+.footer-links a:hover {
+  color: var(--text-primary);
+}
+
+@media (max-width: 960px) {
+  .footer-top {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 640px) {
+  .footer-contact-grid {
+    grid-template-columns: 1fr;
+    gap: 1.5rem;
+  }
+
+  .footer-bottom {
+    flex-direction: column;
+    align-items: flex-start;
+  }
 }

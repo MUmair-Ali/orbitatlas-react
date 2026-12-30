@@ -1,0 +1,83 @@
+.globe3d-container {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  background: radial-gradient(
+    ellipse 62% 58% at 50% 48%,
+    rgba(0, 96, 254, 0.09) 0%,
+    rgba(7, 8, 11, 0) 70%
+  );
+}
+
+.globe3d-container canvas {
+  display: block;
+  width: 100% !important;
+  height: 100% !important;
+}
+
+.globe3d-fallback {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.globe3d-fallback-img {
+  width: min(56vw, 620px);
+  height: auto;
+  opacity: 0.9;
+  filter: drop-shadow(0 0 80px rgba(0, 96, 254, 0.25));
+}
+
+/* Interactive 3D Globe Marker Buttons */
+.globe-marker-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.24rem 0.58rem 0.24rem 0.34rem;
+  background-color: rgba(7, 8, 11, 0.88);
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  border-radius: 3px;
+  color: #f4f6fa;
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  letter-spacing: 0.03em;
+  white-space: nowrap;
+  cursor: pointer;
+  transform: scale(0.95);
+  transition: transform 0.24s var(--ease-out-expo),
+    border-color 0.2s ease,
+    background-color 0.2s ease,
+    color 0.2s ease;
+}
+
+.globe-marker-btn:hover,
+.globe-marker-btn.is-highlighted {
+  transform: scale(1.08);
+  border-color: var(--accent-sky);
+  background-color: rgba(0, 96, 254, 0.94);
+  color: #ffffff;
+}
+
+.globe-marker-btn:active {
+  transform: scale(0.98);
+}
+
+.globe-marker-img {
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  object-fit: cover;
+  display: block;
+}
+
+.globe-marker-dot {
+  width: 8px;
+  height: 8px;
+  margin-left: 0.22rem;
+  border-radius: 50%;
+  background-color: var(--accent-sky);
+}
+
+.globe-marker-label {
+  line-height: 1;
+}

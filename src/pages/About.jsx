@@ -1,44 +1,103 @@
-import './styles/About.css'
-import countriesFact from '../api/countries.json'
-import { memo } from 'react'
+import { memo, useCallback } from 'react';
+import { NavLink } from 'react-router-dom';
+import { HiOutlineArrowRight } from 'react-icons/hi2';
+import { useGlobeStage } from '../context/GlobeStageContext';
+import { ALL_FACTS, COUNTRY_COORDS, formatPopulation } from '../data/featuredCoords';
+import './styles/About.css';
 
 const About = memo(() => {
+  const { setGlobePose } = useGlobeStage();
 
-    return (
-        <section className='section-about container'>
-            <h2 className='container-title'>
-                Interesting Facts
-                <br/>
-                about World
-            </h2>
-            <div className='gradient-cards'>
-                {
-                    countriesFact.map(currCountry => {
-                        const {countryName, capital, population, interestingFact} = currCountry
-                        return (
-                               <div className='card' key={currCountry.id}>
-                                    <div className='container-card bg-blue-box'>
-                                        <p className='card-title'>{countryName}</p>
-                                        <p>
-                                            <span className='card-description'>Capital:</span>
-                                            {capital}
-                                        </p>
-                                        <p>
-                                            <span className='card-description'>Population:</span>
-                                            {population}
-                                        </p>
-                                        <p>
-                                            <span className='card-description'>Interesting Fact:</span>
-                                            {interestingFact}
-                                        </p>
-                                    </div>
-                                </div>
-                        )
-                    })
-                }
-            </div>
-        </section>
-    )
-})
+  const handleHoverFact = useCallback(
+    (name) => {
+      const coords = COUNTRY_COORDS[name];
+      if (!coords) return;
+      setGlobePose({
+        focusLat: name === 'World' ? undefined : coords.lat,
+        focusLng: name === 'World' ? undefined : coords.lng,
+        activeCountry: name === 'World' ? null : name,
+        autoRotateSpeed: name === 'World' ? 0.3 : 0.14,
+      });
+    },
+    [setGlobePose],
+  );
 
-export default About
+  const handleLeaveLedger = useCallback(() => {
+    setGlobePose({
+      focusLat: undefined,
+      focusLng: undefined,
+      activeCountry: null,
+      autoRotateSpeed: 0.22,
+    });
+  }, [setGlobePose]);
+
+  return (
+    <section className="about-page">
+      <div className="container about-content">
+        <header className="about-header">
+          <p className="chapter-kicker">Curated Almanac</p>
+          <h1 className="about-title">
+            Interesting Facts About Our World
+          </h1>
+          <p className="about-lead">
+            A minimalist index of notable nations, capitals, populations, and
+            geographic landmarks compiled for OrbitAtlas. Hover any entry to
+            orient the orbital sphere.
+          </p>
+        </header>
+
+        <div className="facts-ledger" onMouseLeave={handleLeaveLedger}>
+          {ALL_FACTS.map((item) => {
+            const isWorld = item.countryName === 'World';
+            return (
+              <article
+                key={item.id}
+                className="fact-row"
+                onMouseEnter={() => handleHoverFact(item.countryName)}
+                onFocus={() => handleHoverFact(item.countryName)}
+              >
+                <div className="fact-index mono">{item.indexLabel}</div>
+
+                <div className="fact-main">
+                  <h2 className="fact-country">{item.countryName}</h2>
+                  <div className="meta-line">
+                    <span>Capital: {item.capital}</span>
+                    <span className="meta-sep" aria-hidden="true">·</span>
+                    <span>Population: {formatPopulation(item.population)}</span>
+                    {item.coordLabel && (
+                      <>
+                        <span className="meta-sep" aria-hidden="true">·</span>
+                        <span>{item.coordLabel}</span>
+                      </>
+                    )}
+                  </div>
+                </div>
+
+                <p className="fact-description">{item.interestingFact}</p>
+
+                <div className="fact-action">
+                  {isWorld ? (
+                    <NavLink to="/country" className="btn-text-link">
+                      <span>Browse All</span>
+                      <HiOutlineArrowRight aria-hidden="true" />
+                    </NavLink>
+                  ) : (
+                    <NavLink
+                      to={`/country/${encodeURIComponent(item.countryName)}`}
+                      className="btn-text-link"
+                    >
+                      <span>Details</span>
+                      <HiOutlineArrowRight aria-hidden="true" />
+                    </NavLink>
+                  )}
+                </div>
+              </article>
+            );
+          })}
+        </div>
+      </div>
+    </section>
+  );
+});
+
+export default About;

@@ -1,50 +1,186 @@
-import { memo, useEffect, useMemo, useState, useTransition } from 'react'
-import './styles/Country.css'
-import { getCountries } from '../api/postApi'
-import Loader from '../components/UI/Loader'
-import CountryCard from '../components/UI/CountryCard'
-import SearchFilter from '../components/UI/SearchFilter'
+import { memo, useCallback, useEffect, useMemo, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
+import { HiOutlineArrowPath } from 'react-icons/hi2';
+import { getCountries } from '../api/postApi';
+import Loader from '../components/UI/Loader';
+import CountryCard from '../components/UI/CountryCard';
+import SearchFilter from '../components/UI/SearchFilter';
+import './styles/Country.css';
 
 const Country = memo(() => {
+  const [searchParams, setSearchParams] = useSearchParams();
+  const initialRegion = searchParams.get('region') || 'all';
 
-    const [isPending, startTransition] = useTransition()
-    const [countries, setCountries] = useState([])
-    const [search, setSearch] = useState('')
-    const [filter, setFilter] = useState('all')
+  const [countries, setCountries] = useState([]);
+  const [dataSource, setDataSource] = useState('live');
+  const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
+  const [error, setError] = useState('');
+  const [search, setSearch] = useState('');
+  const [filter, setFilterState] = useState(initialRegion);
+  const [sortBy, setSortBy] = useState('name-asc');
 
-    const searchedCountry = useMemo( () => countries.filter(currCountry => (search) ? currCountry.name.common.toLowerCase().includes(search.toLowerCase()) : currCountry), [countries, search])
+  const setFilter = useCallback(
+    (nextRegion) => {
+      setFilterState(nextRegion);
+      if (nextRegion === 'all') {
+        setSearchParams({}, { replace: true });
+      } else {
+        setSearchParams({ region: nextRegion }, { replace: true });
+      }
+    },
+    [setSearchParams],
+  );
 
-     const filteredCountries = useMemo( () => searchedCountry.filter(currCountry => 
-  filter === 'all' ? true : currCountry.region.toLowerCase() === filter.toLowerCase()
-), [filter, searchedCountry])
+  const fetchCountries = useCallback(async ({ forceRefresh = false } = {}) => {
+    if (forceRefresh) setRefreshing(true);
+    else setLoading(true);
+    setError('');
+    try {
+      const res = await getCountries({ forceRefresh });
+      setCountries(Array.isArray(res.data) ? res.data : []);
+      setDataSource(res.source || 'live');
+    } catch {
+      setError('Unable to load country data right now. Please try again.');
+    } finally {
+      setLoading(false);
+      setRefreshing(false);
+    }
+  }, []);
 
-    useEffect(() => {
-        startTransition(async () => {
-            const res = await getCountries()
-            setCountries(res.data)
-        })
-    }, [])
+  useEffect(() => {
+    fetchCountries();
+  }, [fetchCountries]);
 
+  useEffect(() => {
+    const paramRegion = searchParams.get('region') || 'all';
+    setFilterState(paramRegion);
+  }, [searchParams]);
 
-    if(isPending) return <Loader />
+  const displayedCountries = useMemo(() => {
+    const query = search.trim().toLowerCase();
 
-    return (
-        <section className='country-section'>
-            <SearchFilter 
-            search={search} 
-            setSearch={setSearch}
-            filter={filter}
-            setFilter={setFilter}
-            countries={countries}
-            setCountries={setCountries}
-             />
-            <ul className='grid grid-four-cols'>
-                {
-                    filteredCountries.map(currCountry => <CountryCard country={currCountry} key={currCountry.cca3} />)
-                }
-            </ul>
-        </section>
-    )
-})
+    const filtered = countries.filter((c) => {
+      const matchesSearch = !query
+        ? true
+        : (c.name?.common || '').toLowerCase().includes(query) ||
+          (c.capital?.[0] || '').toLowerCase().includes(query);
 
-export default Country
+      const matchesRegion =
+        filter === 'all'
+          ? true
+          : (c.region || '').toLowerCase() === filter.toLowerCase();
+
+      return matchesSearch && matchesRegion;
+    });
+
+    return [...filtered].sort((a, b) => {
+      switch (sortBy) {
+        case 'name-desc':
+          return (b.name?.common || '').localeCompare(a.name?.common || '');
+        case 'pop-desc':
+          return (b.population || 0) - (a.population || 0);
+        case 'pop-asc':
+          return (a.population || 0) - (b.population || 0);
+        case 'name-asc':
+        default:
+          return (a.name?.common || '').localeCompare(b.name?.common || '');
+      }
+    });
+  }, [countries, search, filter, sortBy]);
+
+  const showFallbackNotice =
+    !loading && (dataSource === 'stale-cache' || dataSource === 'fallback');
+
+  return (
+    <section className="country-page">
+      <div className="container">
+        <header className="country-page-header">
+          <p className="chapter-kicker">World Directory</p>
+          <h1 className="country-page-title">Explore every nation</h1>
+          <p className="country-page-lead">
+            Live profiles powered by REST Countries with smart caching and
+            resilient fallback. Search by country or capital, filter by region,
+            and sort alphabetically or by population.
+          </p>
+        </header>
+
+        {showFallbackNotice && (
+          <div className="api-notice-bar" role="status">
+            <p className="api-notice-text">
+              {dataSource === 'fallback'
+                ? 'Live REST Countries API is temporarily unreachable. Showing curated OrbitAtlas records.'
+                : 'Live API is temporarily unavailable. Showing previously cached directory data.'}
+            </p>
+            <button
+              type="button"
+              className="btn-ghost api-retry-btn"
+              onClick={() => fetchCountries({ forceRefresh: true })}
+              disabled={refreshing}
+            >
+              <HiOutlineArrowPath
+                className={refreshing ? 'spin-slow' : ''}
+                aria-hidden="true"
+              />
+              {refreshing ? 'Retrying...' : 'Retry Live Data'}
+            </button>
+          </div>
+        )}
+
+        <SearchFilter
+          search={search}
+          setSearch={setSearch}
+          filter={filter}
+          setFilter={setFilter}
+          sortBy={sortBy}
+          setSortBy={setSortBy}
+          totalCount={displayedCountries.length}
+        />
+
+        {loading && <Loader label="Loading countries" />}
+
+        {!loading && error && (
+          <div className="country-state-box">
+            <p className="country-error-text">{error}</p>
+            <button
+              type="button"
+              className="btn-primary"
+              onClick={() => fetchCountries({ forceRefresh: true })}
+            >
+              Retry
+            </button>
+          </div>
+        )}
+
+        {!loading && !error && displayedCountries.length === 0 && (
+          <div className="country-state-box">
+            <p className="country-empty-title">No nations matched your filters</p>
+            <p className="country-empty-desc">
+              Try clearing your search query or switching to all regions.
+            </p>
+            <button
+              type="button"
+              className="btn-ghost"
+              onClick={() => {
+                setSearch('');
+                setFilter('all');
+              }}
+            >
+              Reset Filters
+            </button>
+          </div>
+        )}
+
+        {!loading && !error && displayedCountries.length > 0 && (
+          <ul className="atlas-grid">
+            {displayedCountries.map((country) => (
+              <CountryCard key={country.name?.common} country={country} />
+            ))}
+          </ul>
+        )}
+      </div>
+    </section>
+  );
+});
+
+export default Country;

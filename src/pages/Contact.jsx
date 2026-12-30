@@ -1,45 +1,178 @@
-import { Form } from 'react-router-dom'
-import './styles/Contact.css'
-import { memo, useCallback } from 'react'
+import { memo, useCallback, useState } from 'react';
+import { HiOutlineArrowRight, HiOutlineCheckCircle } from 'react-icons/hi2';
+import { IoCallSharp } from 'react-icons/io5';
+import { MdPlace } from 'react-icons/md';
+import { TbMailPlus } from 'react-icons/tb';
+import footerContent from '../api/footer.json';
+import './styles/Contact.css';
+
+const iconMap = {
+  IoCallSharp: <IoCallSharp aria-hidden="true" />,
+  MdPlace: <MdPlace aria-hidden="true" />,
+  TbMailPlus: <TbMailPlus aria-hidden="true" />,
+};
 
 const Contact = memo(() => {
+  const [formState, setFormState] = useState({ name: '', email: '', message: '' });
+  const [errors, setErrors] = useState({});
+  const [submitted, setSubmitted] = useState(null);
 
-    const handleFormSubmit = useCallback((formData) => {
-        const formDataInput = Object.fromEntries(formData.entries())
-        console.log(formDataInput)
-    }, [])
+  const handleChange = useCallback((e) => {
+    const { name, value } = e.target;
+    setFormState((prev) => ({ ...prev, [name]: value }));
+    setErrors((prev) => (prev[name] ? { ...prev, [name]: '' } : prev));
+  }, []);
 
-    return (
-        <section className='section-contact'>
-            <h2 className='container-title'>Contact Us</h2>
-            <div className='contact-wrapper container'>
-                <Form method='POST' action={handleFormSubmit}>
-                    <input className='form-control' type='text' name='name' required placeholder='Enter Your Name' />
-                     <input className='form-control' type='email' name='email' required placeholder='Enter Your Email' />
-                     <textarea className='form-control' name='message' rows={10} placeholder='Enter Your Message' required />
-                     <button className='send-btn' type='submit' value="send">
-                        <div className="svg-wrapper-1">
-                            <div className="svg-wrapper">
-                            <svg
-                                xmlns="http://www.w3.org/2000/svg"
-                                viewBox="0 0 24 24"
-                                width="24"
-                                height="24"
-                            >
-                                <path fill="none" d="M0 0h24v24H0z"></path>
-                                <path
-                                fill="currentColor"
-                                d="M1.946 9.315c-.522-.174-.527-.455.01-.634l19.087-6.362c.529-.176.832.12.684.638l-5.454 19.086c-.15.529-.455.547-.679.045L12 14l6-8-8 6-8.054-2.685z"
-                                ></path>
-                            </svg>
-                            </div>
-                        </div>
-                        <span>Send</span>
-                     </button>
-                </Form>
+  const handleFormSubmit = useCallback(
+    (e) => {
+      e.preventDefault();
+      const nextErrors = {};
+      if (formState.name.trim().length < 2) {
+        nextErrors.name = 'Please enter your name.';
+      }
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(formState.email.trim())) {
+        nextErrors.email = 'Please enter a valid email address.';
+      }
+      if (formState.message.trim().length < 8) {
+        nextErrors.message = 'Please include a short message (at least 8 characters).';
+      }
+      if (Object.keys(nextErrors).length > 0) {
+        setErrors(nextErrors);
+        return;
+      }
+      setErrors({});
+      setSubmitted({
+        name: formState.name.trim(),
+        email: formState.email.trim(),
+        message: formState.message.trim(),
+      });
+      setFormState({ name: '', email: '', message: '' });
+    },
+    [formState],
+  );
+
+  return (
+    <section className="contact-page">
+      <div className="container contact-layout">
+        <div className="contact-info-col">
+          <p className="chapter-kicker">Direct Correspondence</p>
+          <h1 className="contact-title">Contact Us</h1>
+          <p className="contact-lead">
+            Have a question about OrbitAtlas, spotted a geographic detail worth
+            updating, or want to collaborate? Send a note below.
+          </p>
+
+          <div className="contact-channels">
+            {footerContent.map(({ title, value, icon }) => (
+              <div className="contact-channel-row" key={title}>
+                <span className="contact-channel-icon">{iconMap[icon]}</span>
+                <div>
+                  <p className="contact-channel-label">{title}</p>
+                  <p className="contact-channel-value">{value}</p>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+
+        <div className="contact-form-col">
+          {submitted ? (
+            <div className="contact-receipt" role="status" aria-live="polite">
+              <HiOutlineCheckCircle className="receipt-icon" aria-hidden="true" />
+              <h2 className="receipt-title">Message received</h2>
+              <p className="receipt-copy">
+                Thank you, {submitted.name}. Your note has been recorded for{' '}
+                <span className="mono">{submitted.email}</span>.
+              </p>
+              <button
+                type="button"
+                className="btn-ghost"
+                onClick={() => setSubmitted(null)}
+              >
+                Send Another Message
+              </button>
             </div>
-        </section>
-    )
-})
+          ) : (
+            <form className="contact-form" onSubmit={handleFormSubmit} noValidate>
+              <div className="form-group">
+                <label htmlFor="contact-name" className="form-label">
+                  Name
+                </label>
+                <input
+                  id="contact-name"
+                  className={`form-input ${errors.name ? 'has-error' : ''}`}
+                  type="text"
+                  name="name"
+                  required
+                  aria-invalid={Boolean(errors.name)}
+                  aria-describedby={errors.name ? 'err-name' : undefined}
+                  placeholder="Enter your name"
+                  value={formState.name}
+                  onChange={handleChange}
+                />
+                {errors.name && (
+                  <p id="err-name" className="form-error" role="alert">
+                    {errors.name}
+                  </p>
+                )}
+              </div>
 
-export default Contact
+              <div className="form-group">
+                <label htmlFor="contact-email" className="form-label">
+                  Email
+                </label>
+                <input
+                  id="contact-email"
+                  className={`form-input ${errors.email ? 'has-error' : ''}`}
+                  type="email"
+                  name="email"
+                  required
+                  aria-invalid={Boolean(errors.email)}
+                  aria-describedby={errors.email ? 'err-email' : undefined}
+                  placeholder="Enter your email"
+                  value={formState.email}
+                  onChange={handleChange}
+                />
+                {errors.email && (
+                  <p id="err-email" className="form-error" role="alert">
+                    {errors.email}
+                  </p>
+                )}
+              </div>
+
+              <div className="form-group">
+                <label htmlFor="contact-message" className="form-label">
+                  Message
+                </label>
+                <textarea
+                  id="contact-message"
+                  className={`form-textarea ${errors.message ? 'has-error' : ''}`}
+                  name="message"
+                  rows={6}
+                  required
+                  aria-invalid={Boolean(errors.message)}
+                  aria-describedby={errors.message ? 'err-message' : undefined}
+                  placeholder="Enter your message"
+                  value={formState.message}
+                  onChange={handleChange}
+                />
+                {errors.message && (
+                  <p id="err-message" className="form-error" role="alert">
+                    {errors.message}
+                  </p>
+                )}
+              </div>
+
+              <button type="submit" className="btn-primary contact-submit-btn">
+                Send Message
+                <HiOutlineArrowRight aria-hidden="true" />
+              </button>
+            </form>
+          )}
+        </div>
+      </div>
+    </section>
+  );
+});
+
+export default Contact;
