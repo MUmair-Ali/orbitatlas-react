@@ -2,7 +2,6 @@ import { memo, useCallback, useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { HiOutlineArrowPath } from 'react-icons/hi2';
 import { getCountries } from '../api/postApi';
-import Loader from '../components/UI/Loader';
 import CountryCard from '../components/UI/CountryCard';
 import SearchFilter from '../components/UI/SearchFilter';
 import './styles/Country.css';
@@ -64,7 +63,10 @@ const Country = memo(() => {
       const matchesSearch = !query
         ? true
         : (c.name?.common || '').toLowerCase().includes(query) ||
-          (c.capital?.[0] || '').toLowerCase().includes(query);
+          (c.name?.official || '').toLowerCase().includes(query) ||
+          (c.capital?.[0] || '').toLowerCase().includes(query) ||
+          (c.alpha2Code || '').toLowerCase().includes(query) ||
+          (c.alpha3Code || '').toLowerCase().includes(query);
 
       const matchesRegion =
         filter === 'all'
@@ -99,9 +101,9 @@ const Country = memo(() => {
           <p className="chapter-kicker">World Directory</p>
           <h1 className="country-page-title">Explore every nation</h1>
           <p className="country-page-lead">
-            Live profiles powered by REST Countries with smart caching and
-            resilient fallback. Search by country or capital, filter by region,
-            and sort alphabetically or by population.
+            Complete profiles and 2D flags for 250 countries and territories.
+            Search by name, capital, or ISO code, filter by region, and sort
+            alphabetically or by population.
           </p>
         </header>
 
@@ -109,8 +111,8 @@ const Country = memo(() => {
           <div className="api-notice-bar" role="status">
             <p className="api-notice-text">
               {dataSource === 'fallback'
-                ? 'Live REST Countries API is temporarily unreachable. Showing curated OrbitAtlas records.'
-                : 'Live API is temporarily unavailable. Showing previously cached directory data.'}
+                ? 'Live country database is temporarily unreachable. Showing curated OrbitAtlas records with 2D flags.'
+                : 'Showing cached country directory while live data reconnects.'}
             </p>
             <button
               type="button"
@@ -137,7 +139,13 @@ const Country = memo(() => {
           totalCount={displayedCountries.length}
         />
 
-        {loading && <Loader label="Loading countries" />}
+        {loading && (
+          <div className="atlas-skeleton-grid" aria-label="Loading countries">
+            {Array.from({ length: 8 }).map((_, i) => (
+              <div key={i} className="atlas-skeleton-card" aria-hidden="true" />
+            ))}
+          </div>
+        )}
 
         {!loading && error && (
           <div className="country-state-box">
@@ -174,7 +182,10 @@ const Country = memo(() => {
         {!loading && !error && displayedCountries.length > 0 && (
           <ul className="atlas-grid">
             {displayedCountries.map((country) => (
-              <CountryCard key={country.name?.common} country={country} />
+              <CountryCard
+                key={country.alpha3Code || country.name?.common}
+                country={country}
+              />
             ))}
           </ul>
         )}

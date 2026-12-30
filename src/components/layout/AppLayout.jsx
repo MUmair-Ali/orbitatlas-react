@@ -120,6 +120,7 @@ const DEFAULT_MARKERS = FEATURED_CHAPTERS.map((chapter) => ({
   label: chapter.countryName,
   sublabel: chapter.capital,
   code: chapter.indexLabel,
+  src: chapter.flagUrl,
 }));
 
 const AppLayout = memo(() => {
@@ -134,6 +135,7 @@ const AppLayout = memo(() => {
   const [introComplete, setIntroComplete] = useState(false);
   const [markers, setMarkers] = useState(DEFAULT_MARKERS);
   const [flightIndex, setFlightIndex] = useState(-1);
+  const [customFlight, setCustomFlight] = useState(null);
 
   // Start centered & slightly zoomed for the seamless 3D Earth loading screen
   const globeStateRef = useRef({
@@ -199,6 +201,7 @@ const AppLayout = memo(() => {
     if (!chapter) return;
 
     flightSeqRef.current += 1;
+    setCustomFlight(null);
     setFlightIndex(safeIdx);
     Object.assign(globeStateRef.current, {
       focusLat: chapter.lat,
@@ -214,9 +217,74 @@ const AppLayout = memo(() => {
     });
   }, []);
 
+  // Fly to any country (from CountryDetails) using its live coordinates & 2D flag
+  const flyToCountry = useCallback(
+    (countryObj) => {
+      if (!countryObj?.latlng || countryObj.latlng.length !== 2) {
+        flyToChapterIndex(0);
+        return;
+      }
+      const [lat, lng] = countryObj.latlng;
+      const name = countryObj.name?.common || 'Destination';
+      const existingIdx = FEATURED_CHAPTERS.findIndex(
+        (c) => c.countryName.toLowerCase() === name.toLowerCase(),
+      );
+
+      const trigger = () => {
+        if (existingIdx >= 0) {
+          flyToChapterIndex(existingIdx);
+          return;
+        }
+        flightSeqRef.current += 1;
+        setMarkers((prev) => {
+          const withoutDup = prev.filter((m) => m.label !== name);
+          return [
+            ...withoutDup.slice(0, DEFAULT_MARKERS.length),
+            {
+              lat,
+              lng,
+              label: name,
+              src: countryObj.flags?.thumb || countryObj.flags?.png || '',
+            },
+          ];
+        });
+        setFlightIndex(0);
+        setCustomFlight({
+          countryName: name,
+          capital: countryObj.capital?.[0] || '—',
+          population: countryObj.population,
+          coordLabel: `${Math.abs(lat).toFixed(2)}° ${lat >= 0 ? 'N' : 'S'}, ${Math.abs(lng).toFixed(2)}° ${lng >= 0 ? 'E' : 'W'}`,
+          interestingFact:
+            countryObj._curatedFact ||
+            `${countryObj.name?.official || name} is located in ${countryObj.subregion || countryObj.region || 'the globe'}.`,
+          flagUrl: countryObj.flags?.png || countryObj.flags?.svg || '',
+        });
+        Object.assign(globeStateRef.current, {
+          focusLat: lat,
+          focusLng: lng,
+          activeCountry: name,
+          showMarkers: true,
+          flight: {
+            id: flightSeqRef.current,
+            lat,
+            lng,
+            label: name,
+          },
+        });
+      };
+
+      if (pathname !== '/') {
+        navigate('/');
+        window.setTimeout(trigger, 180);
+      } else {
+        trigger();
+      }
+    },
+    [pathname, navigate, flyToChapterIndex],
+  );
+
   const startOrbitalFlight = useCallback(
     (countryName) => {
-      // Navigate smoothly to Home so the full unobstructed Earth stage hosts the flight
       if (pathname !== '/') {
         navigate('/');
       }
@@ -233,6 +301,8 @@ const AppLayout = memo(() => {
 
   const exitFlight = useCallback(() => {
     setFlightIndex(-1);
+    setCustomFlight(null);
+    setMarkers(DEFAULT_MARKERS);
     applyRoutePose(pathname, { pulse: false });
   }, [applyRoutePose, pathname]);
 
@@ -244,7 +314,6 @@ const AppLayout = memo(() => {
     flyToChapterIndex(flightIndex + 1);
   }, [flyToChapterIndex, flightIndex]);
 
-  // Clicking a 3D marker flies smoothly to that marker instead of abruptly leaving the globe
   const handleMarkerClick = useCallback(
     (marker) => {
       if (!marker?.label) return;
@@ -258,12 +327,12 @@ const AppLayout = memo(() => {
     [flyToChapterIndex, navigate],
   );
 
-  // Coordinate seamless Earth glide & masked content transition strictly on route changes
   useEffect(() => {
     if (prevPathnameRef.current === pathname) return;
     prevPathnameRef.current = pathname;
 
     setFlightIndex(-1);
+    setCustomFlight(null);
     window.scrollTo({ top: 0, left: 0, behavior: 'auto' });
 
     if (introComplete) {
@@ -299,7 +368,7 @@ const AppLayout = memo(() => {
   }, [pathname, introComplete, applyRoutePose]);
 
   const activeFlightChapter =
-    flightIndex >= 0 ? FEATURED_CHAPTERS[flightIndex] : null;
+    customFlight || (flightIndex >= 0 ? FEATURED_CHAPTERS[flightIndex] : null);
 
   const contextValue = useMemo(
     () => ({
@@ -310,10 +379,20 @@ const AppLayout = memo(() => {
       globeReady,
       introComplete,
       startOrbitalFlight,
+      flyToCountry,
       exitFlight,
-      isFlightActive: flightIndex >= 0,
+      isFlightActive: Boolean(activeFlightChapter),
     }),
-    [setGlobePose, markers, globeReady, introComplete, startOrbitalFlight, exitFlight, flightIndex],
+    [
+      setGlobePose,
+      markers,
+      globeReady,
+      introComplete,
+      startOrbitalFlight,
+      flyToCountry,
+      exitFlight,
+      activeFlightChapter,
+    ],
   );
 
   const routeKey = getRouteKey(pathname);
@@ -341,13 +420,13 @@ const AppLayout = memo(() => {
         {/* Route-tuned legibility scrim over the shared 3D Earth */}
         <div className={`persistent-globe-scrim is-${routeKey}`} aria-hidden="true" />
 
-        {/* Transparent minimal preloader floating cleanly over the spinning 3D Earth */}
+        {/* Updated seamless 3D Earth preloader (only full-screen loading screen) */}
         <OrbitalPreloader
           isReady={globeReady}
           onRevealComplete={handleRevealComplete}
         />
 
-        <div className={`app-chrome ${introComplete ? 'is-visible' : 'is-pending'}`}>
+        <div className={`app-chrome-header ${introComplete ? 'is-visible' : 'is-pending'}`}>
           <Headers />
         </div>
 
@@ -362,14 +441,14 @@ const AppLayout = memo(() => {
         {/* Minimal cinematic orbital flight destination card */}
         <OrbitalFlightHUD
           target={activeFlightChapter}
-          index={flightIndex}
+          index={flightIndex >= 0 ? flightIndex : 0}
           total={FEATURED_CHAPTERS.length}
           onPrev={handlePrevFlight}
           onNext={handleNextFlight}
           onClose={exitFlight}
         />
 
-        <div className={`app-chrome ${introComplete ? 'is-visible' : 'is-pending'}`}>
+        <div className={`app-chrome-footer ${introComplete ? 'is-visible' : 'is-pending'}`}>
           <Footers />
         </div>
       </div>

@@ -541,20 +541,35 @@ p {
   }
 }
 
-.app-chrome {
-  transition: opacity 0.65s var(--ease-out-expo),
-    transform 0.65s var(--ease-out-expo);
+.app-chrome-header {
+  position: relative;
+  z-index: 300;
+  transition: opacity 0.55s var(--ease-out-expo);
 }
 
-.app-chrome.is-pending {
+.app-chrome-header.is-pending {
   opacity: 0;
-  transform: translateY(-10px);
   pointer-events: none;
 }
 
-.app-chrome.is-visible {
+.app-chrome-header.is-visible {
   opacity: 1;
-  transform: translateY(0);
+  pointer-events: auto;
+}
+
+.app-chrome-footer {
+  position: relative;
+  z-index: 2;
+  transition: opacity 0.55s var(--ease-out-expo);
+}
+
+.app-chrome-footer.is-pending {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.app-chrome-footer.is-visible {
+  opacity: 1;
 }
 
 .app-main {
@@ -571,6 +586,69 @@ p {
 
 .app-main.is-visible {
   opacity: 1;
+}
+
+/* Home route passes empty background clicks through to interactive 3D Earth markers */
+.app-shell[data-route='home'] .app-main {
+  pointer-events: none;
+}
+
+.app-shell[data-route='home'] .app-main button,
+.app-shell[data-route='home'] .app-main a,
+.app-shell[data-route='home'] .hero-content,
+.app-shell[data-route='home'] .overview-inner,
+.app-shell[data-route='home'] .chapter-editorial,
+.app-shell[data-route='home'] .regions-inner,
+.app-shell[data-route='home'] .scroll-progress-rail {
+  pointer-events: auto;
+}
+
+.app-shell[data-flight='active'] .app-main,
+.app-shell[data-flight='active'] .app-chrome-footer {
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* Subtle inline loading skeleton (replaces old spinning rings screen) */
+.atlas-skeleton-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(265px, 1fr));
+  gap: clamp(1.25rem, 2.5vw, 1.85rem);
+  padding-block: 1rem 4rem;
+}
+
+.atlas-skeleton-card {
+  height: 360px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border-hairline);
+  background: linear-gradient(
+    110deg,
+    rgba(16, 19, 26, 0.9) 25%,
+    rgba(28, 34, 48, 0.95) 50%,
+    rgba(16, 19, 26, 0.9) 75%
+  );
+  background-size: 200% 100%;
+  animation: atlas-shimmer 1.4s ease-in-out infinite;
+}
+
+.atlas-inline-loading {
+  min-height: 45vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--font-mono);
+  font-size: 0.84rem;
+  letter-spacing: 0.06em;
+  color: var(--text-muted);
+}
+
+@keyframes atlas-shimmer {
+  0% {
+    background-position: 200% 0;
+  }
+  100% {
+    background-position: -200% 0;
+  }
 }
 
 /* Reduced Motion */

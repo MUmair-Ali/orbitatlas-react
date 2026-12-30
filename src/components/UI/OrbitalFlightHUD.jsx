@@ -37,7 +37,6 @@ const OrbitalFlightHUD = memo(({ target, index, total, onPrev, onNext, onClose }
     return () => ctx.revert();
   }, [targetName]);
 
-  // Keyboard navigation while in orbital flight mode (Escape, ArrowLeft, ArrowRight)
   useEffect(() => {
     if (!target) return;
     const onKeyDown = (e) => {
@@ -73,7 +72,17 @@ const OrbitalFlightHUD = memo(({ target, index, total, onPrev, onNext, onClose }
         </button>
       </div>
 
-      <h2 className="flight-hud-title">{target.countryName}</h2>
+      <div className="flight-hud-heading">
+        {target.flagUrl && (
+          <img
+            src={target.flagUrl}
+            alt={`Flag of ${target.countryName}`}
+            className="flight-hud-flag"
+            referrerPolicy="no-referrer"
+          />
+        )}
+        <h2 className="flight-hud-title">{target.countryName}</h2>
+      </div>
 
       <div className="meta-line flight-hud-meta">
         <span>Capital {target.capital}</span>
