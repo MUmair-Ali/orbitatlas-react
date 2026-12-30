@@ -4,6 +4,7 @@ import gsap from 'gsap';
 import Headers from '../UI/Headers';
 import Footers from '../UI/Footers';
 import OrbitalPreloader from '../UI/OrbitalPreloader';
+import OrbitalFlightHUD from '../UI/OrbitalFlightHUD';
 import { Globe3D } from '../ui/3d-globe';
 import { GlobeStageContext } from '../../context/GlobeStageContext';
 import { FEATURED_CHAPTERS } from '../../data/featuredCoords';
@@ -19,8 +20,9 @@ const ROUTE_POSES = {
     focusLat: undefined,
     focusLng: undefined,
     activeCountry: null,
-    autoRotateSpeed: 0.34,
+    autoRotateSpeed: 0.28,
     showMarkers: true,
+    flight: null,
   },
   '/about': {
     x: 2.2,
@@ -34,6 +36,7 @@ const ROUTE_POSES = {
     activeCountry: null,
     autoRotateSpeed: 0.22,
     showMarkers: true,
+    flight: null,
   },
   '/country': {
     x: 0,
@@ -47,6 +50,7 @@ const ROUTE_POSES = {
     activeCountry: null,
     autoRotateSpeed: 0.16,
     showMarkers: false,
+    flight: null,
   },
   '/contact': {
     x: 2.25,
@@ -58,8 +62,9 @@ const ROUTE_POSES = {
     focusLat: undefined,
     focusLng: undefined,
     activeCountry: null,
-    autoRotateSpeed: 0.24,
+    autoRotateSpeed: 0.22,
     showMarkers: false,
+    flight: null,
   },
 };
 
@@ -80,6 +85,7 @@ function getRoutePose(pathname) {
       activeCountry: null,
       autoRotateSpeed: 0.2,
       showMarkers: false,
+      flight: null,
     };
   }
   if (pathname.startsWith('/contact')) return ROUTE_POSES['/contact'];
@@ -98,13 +104,13 @@ function getRouteKey(pathname) {
 const GLOBE_CONFIG = {
   radius: 2,
   showAtmosphere: true,
-  atmosphereColor: '#4da6ff',
+  atmosphereColor: '#72b7ff',
+  terminatorColor: '#ff9b54',
   atmosphereIntensity: 0.82,
-  atmosphereBlur: 2.2,
-  bumpScale: 1.85,
-  autoRotateSpeed: 0.34,
-  ambientIntensity: 0.56,
-  pointLightIntensity: 1.95,
+  bumpScale: 1.75,
+  autoRotateSpeed: 0.28,
+  ambientIntensity: 0.42,
+  pointLightIntensity: 2.15,
   backgroundColor: null,
 };
 
@@ -122,10 +128,12 @@ const AppLayout = memo(() => {
   const mainRef = useRef(null);
   const prevPathnameRef = useRef(pathname);
   const pulseTimerRef = useRef(null);
+  const flightSeqRef = useRef(0);
 
   const [globeReady, setGlobeReady] = useState(false);
   const [introComplete, setIntroComplete] = useState(false);
   const [markers, setMarkers] = useState(DEFAULT_MARKERS);
+  const [flightIndex, setFlightIndex] = useState(-1);
 
   // Start centered & slightly zoomed for the seamless 3D Earth loading screen
   const globeStateRef = useRef({
@@ -138,15 +146,15 @@ const AppLayout = memo(() => {
     focusLat: undefined,
     focusLng: undefined,
     activeCountry: null,
-    autoRotateSpeed: 0.52,
+    autoRotateSpeed: 0.46,
     showMarkers: false,
+    flight: null,
   });
 
   const handleGlobeReady = useCallback(() => {
     setGlobeReady(true);
   }, []);
 
-  // Safety timeout so intro never stalls on software WebGL
   useEffect(() => {
     const cap = window.setTimeout(() => setGlobeReady(true), 1400);
     return () => {
@@ -166,7 +174,6 @@ const AppLayout = memo(() => {
       pulseTimerRef.current = null;
     }
     if (pulse) {
-      // Subtle orbital pull-back pulse before settling into the next route pose
       Object.assign(globeStateRef.current, {
         ...pose,
         camZ: pose.camZ + 0.65,
@@ -185,13 +192,70 @@ const AppLayout = memo(() => {
     applyRoutePose(pathname, { pulse: false });
   }, [applyRoutePose, pathname]);
 
+  // Launch a smooth curved orbital camera flight to any featured country marker
+  const flyToChapterIndex = useCallback((idx) => {
+    const safeIdx = ((idx % FEATURED_CHAPTERS.length) + FEATURED_CHAPTERS.length) % FEATURED_CHAPTERS.length;
+    const chapter = FEATURED_CHAPTERS[safeIdx];
+    if (!chapter) return;
+
+    flightSeqRef.current += 1;
+    setFlightIndex(safeIdx);
+    Object.assign(globeStateRef.current, {
+      focusLat: chapter.lat,
+      focusLng: chapter.lng,
+      activeCountry: chapter.countryName,
+      showMarkers: true,
+      flight: {
+        id: flightSeqRef.current,
+        lat: chapter.lat,
+        lng: chapter.lng,
+        label: chapter.countryName,
+      },
+    });
+  }, []);
+
+  const startOrbitalFlight = useCallback(
+    (countryName) => {
+      // Navigate smoothly to Home so the full unobstructed Earth stage hosts the flight
+      if (pathname !== '/') {
+        navigate('/');
+      }
+      const targetIdx = countryName
+        ? FEATURED_CHAPTERS.findIndex((c) => c.countryName === countryName)
+        : 0;
+      const delay = pathname !== '/' ? 180 : 0;
+      window.setTimeout(() => {
+        flyToChapterIndex(targetIdx >= 0 ? targetIdx : 0);
+      }, delay);
+    },
+    [pathname, navigate, flyToChapterIndex],
+  );
+
+  const exitFlight = useCallback(() => {
+    setFlightIndex(-1);
+    applyRoutePose(pathname, { pulse: false });
+  }, [applyRoutePose, pathname]);
+
+  const handlePrevFlight = useCallback(() => {
+    flyToChapterIndex(flightIndex - 1);
+  }, [flyToChapterIndex, flightIndex]);
+
+  const handleNextFlight = useCallback(() => {
+    flyToChapterIndex(flightIndex + 1);
+  }, [flyToChapterIndex, flightIndex]);
+
+  // Clicking a 3D marker flies smoothly to that marker instead of abruptly leaving the globe
   const handleMarkerClick = useCallback(
     (marker) => {
-      if (marker?.label) {
+      if (!marker?.label) return;
+      const idx = FEATURED_CHAPTERS.findIndex((c) => c.countryName === marker.label);
+      if (idx >= 0) {
+        flyToChapterIndex(idx);
+      } else {
         navigate(`/country/${encodeURIComponent(marker.label)}`);
       }
     },
-    [navigate],
+    [flyToChapterIndex, navigate],
   );
 
   // Coordinate seamless Earth glide & masked content transition strictly on route changes
@@ -199,6 +263,7 @@ const AppLayout = memo(() => {
     if (prevPathnameRef.current === pathname) return;
     prevPathnameRef.current = pathname;
 
+    setFlightIndex(-1);
     window.scrollTo({ top: 0, left: 0, behavior: 'auto' });
 
     if (introComplete) {
@@ -233,6 +298,9 @@ const AppLayout = memo(() => {
     return () => ctx.revert();
   }, [pathname, introComplete, applyRoutePose]);
 
+  const activeFlightChapter =
+    flightIndex >= 0 ? FEATURED_CHAPTERS[flightIndex] : null;
+
   const contextValue = useMemo(
     () => ({
       globeStateRef,
@@ -241,16 +309,24 @@ const AppLayout = memo(() => {
       setMarkers,
       globeReady,
       introComplete,
+      startOrbitalFlight,
+      exitFlight,
+      isFlightActive: flightIndex >= 0,
     }),
-    [setGlobePose, markers, globeReady, introComplete],
+    [setGlobePose, markers, globeReady, introComplete, startOrbitalFlight, exitFlight, flightIndex],
   );
 
   const routeKey = getRouteKey(pathname);
 
   return (
     <GlobeStageContext.Provider value={contextValue}>
-      <div className="app-shell" data-route={routeKey} data-intro={introComplete ? 'done' : 'active'}>
-        {/* Single persistent 3D Earth shared by loading screen, hero, and every route */}
+      <div
+        className="app-shell"
+        data-route={routeKey}
+        data-intro={introComplete ? 'done' : 'active'}
+        data-flight={activeFlightChapter ? 'active' : 'idle'}
+      >
+        {/* Single persistent 3D Earth shared by loading screen, hero, flights, and routes */}
         <div className="persistent-globe-layer" aria-hidden={routeKey !== 'home'}>
           <Globe3D
             markers={markers}
@@ -282,6 +358,16 @@ const AppLayout = memo(() => {
         >
           <Outlet />
         </main>
+
+        {/* Minimal cinematic orbital flight destination card */}
+        <OrbitalFlightHUD
+          target={activeFlightChapter}
+          index={flightIndex}
+          total={FEATURED_CHAPTERS.length}
+          onPrev={handlePrevFlight}
+          onNext={handleNextFlight}
+          onClose={exitFlight}
+        />
 
         <div className={`app-chrome ${introComplete ? 'is-visible' : 'is-pending'}`}>
           <Footers />

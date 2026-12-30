@@ -28,6 +28,13 @@ export interface GlobeMarker {
   size?: number;
 }
 
+export interface GlobeFlightTarget {
+  id: number;
+  lat: number;
+  lng: number;
+  label?: string | null;
+}
+
 export interface GlobeStageTarget {
   x?: number;
   y?: number;
@@ -41,6 +48,7 @@ export interface GlobeStageTarget {
   autoRotateSpeed?: number;
   opacity?: number;
   showMarkers?: boolean;
+  flight?: GlobeFlightTarget | null;
 }
 
 export interface Globe3DConfig {
@@ -52,15 +60,17 @@ export interface Globe3DConfig {
   textureUrl?: string;
   /** URL to the bump/elevation map for terrain */
   bumpMapUrl?: string;
-  /** Whether to show atmosphere glow */
+  /** Whether to show dynamic atmospheric scattering & terminator glow */
   showAtmosphere?: boolean;
-  /** Atmosphere color */
+  /** Daylight Rayleigh scattering color */
   atmosphereColor?: string;
+  /** Sunrise/sunset terminator color */
+  terminatorColor?: string;
   /** Atmosphere intensity */
   atmosphereIntensity?: number;
-  /** Atmosphere blur/softness (higher = more diffuse, default 2.5) */
+  /** Atmosphere blur/softness */
   atmosphereBlur?: number;
-  /** Terrain bump scale (0 = flat, higher = more pronounced) */
+  /** Terrain bump scale */
   bumpScale?: number;
   /** Auto rotate speed (0 = disabled) */
   autoRotateSpeed?: number;
@@ -95,7 +105,7 @@ interface Globe3DProps {
   markers?: GlobeMarker[];
   /** Globe configuration */
   config?: Globe3DConfig;
-  /** Optional mutable stage ref for smooth scroll/route/preloader choreography */
+  /** Optional mutable stage ref for smooth scroll/route/preloader/flight choreography */
   stageRef?: React.MutableRefObject<GlobeStageTarget>;
   /** Additional CSS classes */
   className?: string;
@@ -123,7 +133,10 @@ const _worldPos = new THREE.Vector3();
 const _markerDir = new THREE.Vector3();
 const _camDir = new THREE.Vector3();
 const _centerVec = new THREE.Vector3();
+const _sunDir = new THREE.Vector3();
 const _targetQuat = new THREE.Quaternion();
+const _startQuat = new THREE.Quaternion();
+const _flightQuat = new THREE.Quaternion();
 const _targetEuler = new THREE.Euler(0, 0, 0, "XYZ");
 const _dummy = new THREE.Object3D();
 const _starColor = new THREE.Color();
@@ -153,10 +166,15 @@ function shortestAngleDelta(current: number, target: number) {
   return diff;
 }
 
+function easeInOutCubic(t: number): number {
+  return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+}
+
 // ============================================================================
 // Resilient NASA Blue Marble Texture Hook
 // Starts immediately with real Natural Earth local canvas textures (zero flash)
 // and seamlessly upgrades to the NASA Blue Marble CDN textures when available.
+// Also provides night-side city lights & cloud cover maps.
 // ============================================================================
 
 function useResilientEarthMaps(textureUrl: string, bumpMapUrl: string) {
@@ -172,7 +190,10 @@ function useResilientEarthMaps(textureUrl: string, bumpMapUrl: string) {
     const clouds = new THREE.CanvasTexture(generated.cloudCanvas);
     clouds.colorSpace = THREE.SRGBColorSpace;
 
-    return { albedo, bump, clouds };
+    const nightLights = new THREE.CanvasTexture(generated.emissiveCanvas);
+    nightLights.colorSpace = THREE.SRGBColorSpace;
+
+    return { albedo, bump, clouds, nightLights };
   }, []);
 
   const [colorMap, setColorMap] = useState<THREE.Texture>(localMaps.albedo);
@@ -235,14 +256,20 @@ function useResilientEarthMaps(textureUrl: string, bumpMapUrl: string) {
       localMaps.albedo.dispose();
       localMaps.bump.dispose();
       localMaps.clouds.dispose();
+      localMaps.nightLights.dispose();
     };
   }, [localMaps]);
 
-  return { colorMap, bumpMap, cloudMap: localMaps.clouds };
+  return {
+    colorMap,
+    bumpMap,
+    cloudMap: localMaps.clouds,
+    nightMap: localMaps.nightLights,
+  };
 }
 
 // ============================================================================
-// Starfield Component (Instanced natural deep-space starfield)
+// Starfield Component (Natural deep-space instanced starfield)
 // ============================================================================
 
 function Starfield() {
@@ -253,7 +280,7 @@ function Starfield() {
     const mesh = meshRef.current;
     if (!mesh) return;
     for (let i = 0; i < count; i++) {
-      const r = 16 + Math.random() * 26;
+      const r = 18 + Math.random() * 26;
       const theta = Math.random() * Math.PI * 2;
       const phi = Math.acos(2 * Math.random() - 1);
       _dummy.position.set(
@@ -261,11 +288,11 @@ function Starfield() {
         r * Math.cos(phi),
         r * Math.sin(phi) * Math.sin(theta),
       );
-      _dummy.scale.setScalar(0.35 + Math.random() * 1.4);
+      _dummy.scale.setScalar(0.32 + Math.random() * 1.28);
       _dummy.updateMatrix();
       mesh.setMatrixAt(i, _dummy.matrix);
-      if (i % 6 === 0) _starColor.setHex(0xb3d9ff);
-      else if (i % 10 === 0) _starColor.setHex(0xffe4c4);
+      if (i % 6 === 0) _starColor.setHex(0xd7e7ff);
+      else if (i % 10 === 0) _starColor.setHex(0xffe6cc);
       else _starColor.setHex(0xf4f7ff);
       mesh.setColorAt(i, _starColor);
     }
@@ -276,14 +303,14 @@ function Starfield() {
 
   useFrame((_, delta) => {
     if (meshRef.current) {
-      meshRef.current.rotation.y -= Math.min(delta, 0.05) * 0.008;
+      meshRef.current.rotation.y -= Math.min(delta, 0.05) * 0.006;
     }
   });
 
   return (
     <instancedMesh ref={meshRef} args={[undefined, undefined, count]}>
-      <sphereGeometry args={[0.022, 5, 5]} />
-      <meshBasicMaterial color="#ffffff" transparent opacity={0.78} />
+      <sphereGeometry args={[0.02, 5, 5]} />
+      <meshBasicMaterial color="#ffffff" transparent opacity={0.72} />
     </instancedMesh>
   );
 }
@@ -313,7 +340,7 @@ function Marker({ marker, radius, isActive, onClick, onHover }: MarkerProps) {
   );
 
   const topPosition = useMemo(
-    () => latLngToVector3(marker.lat, marker.lng, radius * (isActive ? 1.24 : 1.17)),
+    () => latLngToVector3(marker.lat, marker.lng, radius * (isActive ? 1.24 : 1.15)),
     [marker.lat, marker.lng, radius, isActive],
   );
 
@@ -357,28 +384,32 @@ function Marker({ marker, radius, isActive, onClick, onHover }: MarkerProps) {
     onHover?.(null);
   }, [onHover]);
 
-  const handleClick = useCallback(() => {
-    onClick?.(marker);
-  }, [marker, onClick]);
+  const handleClick = useCallback(
+    (e: React.MouseEvent) => {
+      e.stopPropagation();
+      onClick?.(marker);
+    },
+    [marker, onClick],
+  );
 
   const highlighted = hovered || isActive;
 
   return (
     <group visible={visible}>
-      {/* Pin stem */}
+      {/* Delicate pin stem */}
       <mesh position={lineCenter} quaternion={lineQuaternion}>
-        <cylinderGeometry args={[0.004, 0.004, lineHeight, 8]} />
+        <cylinderGeometry args={[0.0038, 0.0038, lineHeight, 8]} />
         <meshBasicMaterial
-          color={highlighted ? "#54c7ff" : "#94a3b8"}
+          color={highlighted ? "#ffba75" : "#cbd5e1"}
           transparent
-          opacity={highlighted ? 0.95 : 0.52}
+          opacity={highlighted ? 0.96 : 0.48}
         />
       </mesh>
 
-      {/* Surface pin cone */}
+      {/* Surface pin anchor */}
       <mesh position={surfacePosition} quaternion={lineQuaternion}>
-        <coneGeometry args={[highlighted ? 0.022 : 0.015, 0.048, 8]} />
-        <meshBasicMaterial color={highlighted ? "#54c7ff" : "#0060fe"} />
+        <coneGeometry args={[highlighted ? 0.022 : 0.013, 0.044, 8]} />
+        <meshBasicMaterial color={highlighted ? "#ffad66" : "#f8fafc"} />
       </mesh>
 
       {/* Interactive pin cap / badge */}
@@ -400,7 +431,7 @@ function Marker({ marker, radius, isActive, onClick, onHover }: MarkerProps) {
             onMouseEnter={handlePointerEnter}
             onMouseLeave={handlePointerLeave}
             onClick={handleClick}
-            aria-label={marker.label ? `Inspect ${marker.label}` : "Inspect marker"}
+            aria-label={marker.label ? `Fly to ${marker.label}` : "Fly to marker"}
           >
             {marker.src ? (
               <img
@@ -412,10 +443,8 @@ function Marker({ marker, radius, isActive, onClick, onHover }: MarkerProps) {
             ) : (
               <span className="globe-marker-dot" />
             )}
-            {(highlighted || marker.label) && (
-              <span className="globe-marker-label">
-                {marker.label}
-              </span>
+            {marker.label && (
+              <span className="globe-marker-label">{marker.label}</span>
             )}
           </button>
         </Html>
@@ -425,45 +454,136 @@ function Marker({ marker, radius, isActive, onClick, onHover }: MarkerProps) {
 }
 
 // ============================================================================
-// Atmosphere Component
+// Dynamic Atmospheric Scattering + Sunrise/Sunset Terminator Shaders
+// Replaces any hard blue outline with physically-inspired soft Rayleigh haze,
+// golden-amber dawn/dusk terminator glow, and twilight fading into space.
 // ============================================================================
 
-interface AtmosphereProps {
+interface DynamicAtmosphereProps {
   radius: number;
-  color: string;
+  sunDirRef: React.MutableRefObject<THREE.Vector3>;
+  dayColor: string;
+  terminatorColor: string;
   intensity: number;
-  blur: number;
 }
 
-function Atmosphere({ radius, color, intensity, blur }: AtmosphereProps) {
-  const fresnelPower = Math.max(1.2, 5.2 - blur);
-  const clampedIntensity = Math.min(intensity, 1.35);
-
-  const atmosphereMaterial = useMemo(() => {
+function DynamicAtmosphere({
+  radius,
+  sunDirRef,
+  dayColor,
+  terminatorColor,
+  intensity,
+}: DynamicAtmosphereProps) {
+  // Subtle surface Rayleigh & warm sunrise/sunset terminator glow shell
+  const surfaceMaterial = useMemo(() => {
     return new THREE.ShaderMaterial({
       uniforms: {
-        atmosphereColor: { value: new THREE.Color(color) },
-        intensity: { value: clampedIntensity },
-        fresnelPower: { value: fresnelPower },
+        uSunDir: { value: sunDirRef.current.clone() },
+        uDayColor: { value: new THREE.Color(dayColor) },
+        uSunsetColor: { value: new THREE.Color(terminatorColor) },
+        uDeepSunset: { value: new THREE.Color("#e85d38") },
+        uIntensity: { value: Math.min(intensity, 1.0) },
       },
       vertexShader: `
-        varying vec3 vNormal;
-        varying vec3 vPosition;
+        varying vec3 vWorldNormal;
+        varying vec3 vWorldPos;
         void main() {
-          vNormal = normalize(normalMatrix * normal);
-          vPosition = (modelViewMatrix * vec4(position, 1.0)).xyz;
-          gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+          vec4 worldPosition = modelMatrix * vec4(position, 1.0);
+          vWorldPos = worldPosition.xyz;
+          vWorldNormal = normalize(mat3(modelMatrix) * normal);
+          gl_Position = projectionMatrix * viewMatrix * worldPosition;
         }
       `,
       fragmentShader: `
-        uniform vec3 atmosphereColor;
-        uniform float intensity;
-        uniform float fresnelPower;
-        varying vec3 vNormal;
-        varying vec3 vPosition;
+        uniform vec3 uSunDir;
+        uniform vec3 uDayColor;
+        uniform vec3 uSunsetColor;
+        uniform vec3 uDeepSunset;
+        uniform float uIntensity;
+        varying vec3 vWorldNormal;
+        varying vec3 vWorldPos;
+
         void main() {
-          float rim = pow(1.0 - max(dot(vNormal, normalize(-vPosition)), 0.0), fresnelPower);
-          gl_FragColor = vec4(atmosphereColor * 1.15, rim * intensity);
+          vec3 N = normalize(vWorldNormal);
+          vec3 V = normalize(cameraPosition - vWorldPos);
+          vec3 L = normalize(uSunDir);
+
+          float ndotl = dot(N, L);
+          float ndotv = clamp(dot(N, V), 0.0, 1.0);
+
+          // Grazing limb factor — kept very gentle so no harsh outline ring forms
+          float fresnel = pow(1.0 - ndotv, 4.2);
+
+          // Narrow atmospheric band centered right along the day/night terminator
+          float terminatorBand = exp(-pow((ndotl - 0.02) / 0.22, 2.0));
+          float sunsetEdge = exp(-pow((ndotl + 0.08) / 0.14, 2.0));
+
+          // Daylight Rayleigh forward haze only on the sunlit face
+          float dayMask = smoothstep(-0.08, 0.55, ndotl);
+          vec3 dayScatter = uDayColor * (fresnel * 0.42 * dayMask);
+
+          // Warm golden-amber sunrise/sunset glow sweeping over clouds & terrain
+          vec3 warmGlow = mix(uDeepSunset, uSunsetColor, smoothstep(-0.18, 0.12, ndotl));
+          vec3 terminatorScatter = warmGlow * (terminatorBand * (0.28 + fresnel * 0.65) + sunsetEdge * 0.14);
+
+          vec3 col = (dayScatter + terminatorScatter) * uIntensity;
+          float alpha = clamp(length(col) * 0.85, 0.0, 0.72);
+
+          gl_FragColor = vec4(col, alpha);
+        }
+      `,
+      transparent: true,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+      side: THREE.FrontSide,
+    });
+  }, [sunDirRef, dayColor, terminatorColor, intensity]);
+
+  // Tight natural BackSide limb halo — lit only by the sun & warm terminator
+  const limbMaterial = useMemo(() => {
+    return new THREE.ShaderMaterial({
+      uniforms: {
+        uSunDir: { value: sunDirRef.current.clone() },
+        uDayColor: { value: new THREE.Color("#9ecbff") },
+        uSunsetColor: { value: new THREE.Color(terminatorColor) },
+        uIntensity: { value: Math.min(intensity, 0.95) },
+      },
+      vertexShader: `
+        varying vec3 vWorldNormal;
+        varying vec3 vWorldPos;
+        void main() {
+          vec4 worldPosition = modelMatrix * vec4(position, 1.0);
+          vWorldPos = worldPosition.xyz;
+          vWorldNormal = normalize(mat3(modelMatrix) * normal);
+          gl_Position = projectionMatrix * viewMatrix * worldPosition;
+        }
+      `,
+      fragmentShader: `
+        uniform vec3 uSunDir;
+        uniform vec3 uDayColor;
+        uniform vec3 uSunsetColor;
+        uniform float uIntensity;
+        varying vec3 vWorldNormal;
+        varying vec3 vWorldPos;
+
+        void main() {
+          vec3 N = normalize(vWorldNormal);
+          vec3 V = normalize(cameraPosition - vWorldPos);
+          vec3 L = normalize(uSunDir);
+
+          float ndotl = dot(N, L);
+          // BackSide sphere: edge approaches 0 at horizon, peak just outside Earth rim
+          float rim = pow(clamp(0.62 - dot(N, -V), 0.0, 1.0), 4.6);
+
+          // Suppress night-side halo completely so there is NO uniform blue outline
+          float sunVisibility = smoothstep(-0.22, 0.42, ndotl);
+          float terminatorMix = exp(-pow((ndotl - 0.0) / 0.24, 2.0));
+
+          vec3 scatterColor = mix(uDayColor * 0.58, uSunsetColor * 1.15, terminatorMix * 0.88);
+          vec3 col = scatterColor * rim * sunVisibility * (0.95 * uIntensity);
+          float alpha = clamp(rim * sunVisibility * 0.72 * uIntensity, 0.0, 0.65);
+
+          gl_FragColor = vec4(col, alpha);
         }
       `,
       side: THREE.BackSide,
@@ -471,22 +591,98 @@ function Atmosphere({ radius, color, intensity, blur }: AtmosphereProps) {
       transparent: true,
       depthWrite: false,
     });
-  }, [color, clampedIntensity, fresnelPower]);
+  }, [sunDirRef, terminatorColor, intensity]);
+
+  useFrame(() => {
+    surfaceMaterial.uniforms.uSunDir.value.copy(sunDirRef.current);
+    limbMaterial.uniforms.uSunDir.value.copy(sunDirRef.current);
+  });
 
   useEffect(() => {
-    return () => atmosphereMaterial.dispose();
-  }, [atmosphereMaterial]);
+    return () => {
+      surfaceMaterial.dispose();
+      limbMaterial.dispose();
+    };
+  }, [surfaceMaterial, limbMaterial]);
 
   return (
-    <mesh scale={[1.14, 1.14, 1.14]}>
-      <sphereGeometry args={[radius, 64, 42]} />
-      <primitive object={atmosphereMaterial} attach="material" />
+    <>
+      <mesh>
+        <sphereGeometry args={[radius * 1.008, 64, 48]} />
+        <primitive object={surfaceMaterial} attach="material" />
+      </mesh>
+      <mesh scale={[1.088, 1.088, 1.088]}>
+        <sphereGeometry args={[radius, 64, 48]} />
+        <primitive object={limbMaterial} attach="material" />
+      </mesh>
+    </>
+  );
+}
+
+// ============================================================================
+// Night-Side City Lights Shader (fades cleanly across the terminator)
+// ============================================================================
+
+interface NightLightsLayerProps {
+  radius: number;
+  nightMap: THREE.Texture;
+  sunDirRef: React.MutableRefObject<THREE.Vector3>;
+}
+
+function NightLightsLayer({ radius, nightMap, sunDirRef }: NightLightsLayerProps) {
+  const mat = useMemo(() => {
+    return new THREE.ShaderMaterial({
+      uniforms: {
+        uNightMap: { value: nightMap },
+        uSunDir: { value: sunDirRef.current.clone() },
+      },
+      vertexShader: `
+        varying vec2 vUv;
+        varying vec3 vWorldNormal;
+        void main() {
+          vUv = uv;
+          vWorldNormal = normalize(mat3(modelMatrix) * normal);
+          gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+        }
+      `,
+      fragmentShader: `
+        uniform sampler2D uNightMap;
+        uniform vec3 uSunDir;
+        varying vec2 vUv;
+        varying vec3 vWorldNormal;
+        void main() {
+          vec3 N = normalize(vWorldNormal);
+          float ndotl = dot(N, normalize(uSunDir));
+          // Fade golden city lights in gently past twilight
+          float nightMask = smoothstep(0.08, -0.22, ndotl);
+          vec3 lights = texture2D(uNightMap, vUv).rgb * nightMask * 1.15;
+          gl_FragColor = vec4(lights, nightMask * 0.92);
+        }
+      `,
+      transparent: true,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+    });
+  }, [nightMap, sunDirRef]);
+
+  useFrame(() => {
+    mat.uniforms.uSunDir.value.copy(sunDirRef.current);
+  });
+
+  useEffect(() => {
+    return () => mat.dispose();
+  }, [mat]);
+
+  return (
+    <mesh>
+      <sphereGeometry args={[radius * 1.003, 64, 48]} />
+      <primitive object={mat} attach="material" />
     </mesh>
   );
 }
 
 // ============================================================================
-// Inner Rotating Globe + Stage Choreography
+// Inner Rotating Globe + Curved Orbital Flight Engine + Stage Choreography
 // ============================================================================
 
 interface GlobeAssemblyProps {
@@ -509,10 +705,14 @@ function GlobeAssembly({
   const stageGroupRef = useRef<THREE.Group>(null);
   const spinGroupRef = useRef<THREE.Group>(null);
   const cloudsRef = useRef<THREE.Mesh>(null);
+  const keyLightRef = useRef<THREE.DirectionalLight>(null);
   const readySentRef = useRef(false);
   const { camera } = useThree();
 
-  const { colorMap, bumpMap, cloudMap } = useResilientEarthMaps(
+  const sunDirRef = useRef(new THREE.Vector3(0.76, 0.24, 0.56).normalize());
+  const sunAngleRef = useRef(0.64);
+
+  const { colorMap, bumpMap, cloudMap, nightMap } = useResilientEarthMaps(
     config.textureUrl,
     config.bumpMapUrl,
   );
@@ -527,6 +727,40 @@ function GlobeAssembly({
     driftY: -1.45,
     pointerX: 0,
     pointerY: 0,
+    rollZ: 0,
+  });
+
+  // Active cinematic orbital camera flight state
+  const flightRef = useRef<{
+    id: number;
+    active: boolean;
+    elapsed: number;
+    duration: number;
+    startQuat: THREE.Quaternion;
+    endQuat: THREE.Quaternion;
+    startCamZ: number;
+    endCamZ: number;
+    arcApex: number;
+    endX: number;
+    endY: number;
+    targetRotX: number;
+    targetRotY: number;
+    bankSign: number;
+  }>({
+    id: -1,
+    active: false,
+    elapsed: 0,
+    duration: 1.6,
+    startQuat: new THREE.Quaternion(),
+    endQuat: new THREE.Quaternion(),
+    startCamZ: 6.5,
+    endCamZ: 5.2,
+    arcApex: 2.1,
+    endX: 0.72,
+    endY: 0.04,
+    targetRotX: 0.2,
+    targetRotY: -1.4,
+    bankSign: 1,
   });
 
   const pointerTarget = useRef({ x: 0, y: 0 });
@@ -553,7 +787,7 @@ function GlobeAssembly({
     [config.radius],
   );
   const cloudGeometry = useMemo(
-    () => new THREE.SphereGeometry(config.radius * 1.016, 48, 36),
+    () => new THREE.SphereGeometry(config.radius * 1.015, 48, 36),
     [config.radius],
   );
   const wireframeGeometry = useMemo(
@@ -570,9 +804,26 @@ function GlobeAssembly({
   }, [geometry, cloudGeometry, wireframeGeometry]);
 
   useFrame((_, rawDelta) => {
-    const dt = Math.min(rawDelta, 0.06);
+    const dt = Math.min(rawDelta, 0.055);
     const s = stageRef?.current;
     const isMobile = typeof window !== "undefined" && window.innerWidth < 900;
+
+    // Slowly sweep the solar terminator around Earth for dynamic dawn/dusk light
+    sunAngleRef.current += dt * 0.028;
+    _sunDir.set(
+      Math.cos(sunAngleRef.current),
+      0.24 + Math.sin(sunAngleRef.current * 0.35) * 0.14,
+      Math.sin(sunAngleRef.current) * 0.72 + 0.12,
+    ).normalize();
+    sunDirRef.current.copy(_sunDir);
+
+    if (keyLightRef.current) {
+      keyLightRef.current.position.set(
+        _sunDir.x * config.radius * 6.5,
+        _sunDir.y * config.radius * 6.5,
+        _sunDir.z * config.radius * 6.5,
+      );
+    }
 
     // Sync active marker name & marker visibility only on change
     const nextActive = s?.activeCountry ?? null;
@@ -587,11 +838,42 @@ function GlobeAssembly({
       setMarkersVisible(nextShowMarkers);
     }
 
-    const tx = s ? (isMobile ? (s.mobileX ?? 0) : (s.x ?? 0)) : 0;
-    const ty = s ? (isMobile ? (s.mobileY ?? -0.45) : (s.y ?? 0)) : 0;
-    const ts = (s?.scale ?? 1) * (isMobile ? 0.72 : 1);
-    const tz = (s?.camZ ?? config.radius * 3.15) + (isMobile ? 1.4 : 0);
+    // Check for new cinematic orbital camera flight command
+    const flightCmd = s?.flight ?? null;
+    if (flightCmd && flightCmd.id !== flightRef.current.id) {
+      const f = flightRef.current;
+      f.id = flightCmd.id;
+      f.active = true;
+      f.elapsed = 0;
 
+      if (spinGroupRef.current) {
+        f.startQuat.copy(spinGroupRef.current.quaternion);
+      } else {
+        _targetEuler.set(cur.current.rotX, cur.current.rotY, 0, "XYZ");
+        f.startQuat.setFromEuler(_targetEuler);
+      }
+
+      const targetRotY = -((flightCmd.lng + 90) * (Math.PI / 180));
+      const targetRotX = flightCmd.lat * (Math.PI / 180) * 0.76;
+      f.targetRotX = targetRotX;
+      f.targetRotY = targetRotY;
+
+      _targetEuler.set(targetRotX, targetRotY, 0, "XYZ");
+      f.endQuat.setFromEuler(_targetEuler);
+
+      // Compute great-circle quaternion separation to scale flight duration & orbit arc height
+      const angleRad = Math.min(Math.PI, f.startQuat.angleTo(f.endQuat));
+      const distNorm = angleRad / Math.PI;
+      f.duration = 1.25 + distNorm * 0.9;
+      f.startCamZ = cur.current.camZ;
+      f.endCamZ = isMobile ? 6.6 : 5.35;
+      f.arcApex = Math.max(1.25, 1.45 + distNorm * 2.15);
+      f.endX = isMobile ? 0 : 0.78;
+      f.endY = isMobile ? 0.34 : 0.04;
+      f.bankSign = shortestAngleDelta(cur.current.rotY, targetRotY) >= 0 ? 1 : -1;
+    }
+
+    // Pointer parallax dampening
     cur.current.pointerX = THREE.MathUtils.damp(
       cur.current.pointerX,
       pointerTarget.current.x,
@@ -605,63 +887,99 @@ function GlobeAssembly({
       dt,
     );
 
-    cur.current.x = THREE.MathUtils.damp(
-      cur.current.x,
-      tx + cur.current.pointerX * 0.14,
-      3.4,
-      dt,
-    );
-    cur.current.y = THREE.MathUtils.damp(
-      cur.current.y,
-      ty - cur.current.pointerY * 0.09,
-      3.4,
-      dt,
-    );
-    cur.current.scale = THREE.MathUtils.damp(cur.current.scale, ts, 3.4, dt);
-    cur.current.camZ = THREE.MathUtils.damp(cur.current.camZ, tz, 3.2, dt);
+    const f = flightRef.current;
+    const tx = s ? (isMobile ? (s.mobileX ?? 0) : (s.x ?? 0)) : 0;
+    const ty = s ? (isMobile ? (s.mobileY ?? -0.45) : (s.y ?? 0)) : 0;
+    const ts = (s?.scale ?? 1) * (isMobile ? 0.72 : 1);
+    const tz = (s?.camZ ?? config.radius * 3.15) + (isMobile ? 1.4 : 0);
+
+    if (f.active && flightCmd) {
+      f.elapsed += dt;
+      const rawT = Math.min(1, f.elapsed / f.duration);
+      const eased = easeInOutCubic(rawT);
+      const arc = Math.sin(rawT * Math.PI); // 0 -> 1 -> 0 orbital sweep curve
+
+      // Great-circle quaternion slerp across continents/oceans
+      _flightQuat.copy(f.startQuat).slerp(f.endQuat, eased);
+      if (spinGroupRef.current) {
+        spinGroupRef.current.quaternion.copy(_flightQuat);
+      }
+
+      // Smoothly pull out to high-orbit apex and dive gently into target marker
+      cur.current.camZ = THREE.MathUtils.lerp(f.startCamZ, f.endCamZ, eased) + arc * f.arcApex;
+      cur.current.x = THREE.MathUtils.damp(cur.current.x, f.endX + cur.current.pointerX * 0.08, 3.8, dt);
+      cur.current.y = THREE.MathUtils.damp(cur.current.y, f.endY - cur.current.pointerY * 0.05, 3.8, dt);
+      cur.current.scale = THREE.MathUtils.damp(cur.current.scale, isMobile ? 0.86 : 1.12, 3.4, dt);
+      cur.current.rollZ = arc * 0.055 * f.bankSign;
+
+      if (rawT >= 1) {
+        f.active = false;
+        cur.current.rotX = f.targetRotX;
+        cur.current.rotY = f.targetRotY;
+        cur.current.driftY = f.targetRotY;
+      }
+    } else {
+      cur.current.x = THREE.MathUtils.damp(
+        cur.current.x,
+        tx + cur.current.pointerX * 0.14,
+        3.4,
+        dt,
+      );
+      cur.current.y = THREE.MathUtils.damp(
+        cur.current.y,
+        ty - cur.current.pointerY * 0.09,
+        3.4,
+        dt,
+      );
+      cur.current.scale = THREE.MathUtils.damp(cur.current.scale, ts, 3.4, dt);
+      cur.current.camZ = THREE.MathUtils.damp(cur.current.camZ, tz, 3.2, dt);
+      cur.current.rollZ = THREE.MathUtils.damp(cur.current.rollZ, 0, 3.8, dt);
+
+      // Focus rotation toward active country coordinates or gentle auto-orbit
+      if (s && s.focusLat !== undefined && s.focusLng !== undefined && s.activeCountry) {
+        const targetRotY = -((s.focusLng + 90) * (Math.PI / 180));
+        const targetRotX = s.focusLat * (Math.PI / 180) * 0.72;
+        cur.current.rotY += shortestAngleDelta(cur.current.rotY, targetRotY) * (1 - Math.exp(-3.1 * dt));
+        cur.current.rotX = THREE.MathUtils.damp(cur.current.rotX, targetRotX, 3.1, dt);
+        cur.current.driftY = cur.current.rotY;
+      } else {
+        const speed = s?.autoRotateSpeed ?? config.autoRotateSpeed;
+        cur.current.driftY += dt * speed * 0.28;
+        cur.current.rotY = THREE.MathUtils.damp(cur.current.rotY, cur.current.driftY, 2.5, dt);
+        cur.current.rotX = THREE.MathUtils.damp(
+          cur.current.rotX,
+          0.22 + cur.current.pointerY * 0.08,
+          2.5,
+          dt,
+        );
+      }
+
+      if (spinGroupRef.current) {
+        _targetEuler.set(cur.current.rotX, cur.current.rotY, 0, "XYZ");
+        _targetQuat.setFromEuler(_targetEuler);
+        spinGroupRef.current.quaternion.slerp(_targetQuat, 1 - Math.exp(-6.0 * dt));
+      }
+    }
 
     if (stageGroupRef.current) {
       stageGroupRef.current.position.set(cur.current.x, cur.current.y, 0);
       stageGroupRef.current.scale.setScalar(cur.current.scale);
+      stageGroupRef.current.rotation.z = cur.current.rollZ;
     }
 
     if (s) {
       camera.position.z = cur.current.camZ;
       camera.position.y = THREE.MathUtils.damp(
         camera.position.y,
-        cur.current.pointerY * 0.12,
+        cur.current.pointerY * 0.1,
         2.4,
         dt,
       );
-      camera.lookAt(cur.current.x * 0.15, cur.current.y * 0.1, 0);
-    }
-
-    // Focus rotation toward active country coordinates or gentle auto-orbit
-    if (s && s.focusLat !== undefined && s.focusLng !== undefined && s.activeCountry) {
-      const targetRotY = -((s.focusLng + 90) * (Math.PI / 180));
-      const targetRotX = s.focusLat * (Math.PI / 180) * 0.7;
-      cur.current.rotY += shortestAngleDelta(cur.current.rotY, targetRotY) * (1 - Math.exp(-3.1 * dt));
-      cur.current.rotX = THREE.MathUtils.damp(cur.current.rotX, targetRotX, 3.1, dt);
-    } else {
-      const speed = s?.autoRotateSpeed ?? config.autoRotateSpeed;
-      cur.current.driftY += dt * speed * 0.28;
-      cur.current.rotY = THREE.MathUtils.damp(cur.current.rotY, cur.current.driftY, 2.5, dt);
-      cur.current.rotX = THREE.MathUtils.damp(
-        cur.current.rotX,
-        0.24 + cur.current.pointerY * 0.08,
-        2.5,
-        dt,
-      );
-    }
-
-    if (spinGroupRef.current) {
-      _targetEuler.set(cur.current.rotX, cur.current.rotY, 0, "XYZ");
-      _targetQuat.setFromEuler(_targetEuler);
-      spinGroupRef.current.quaternion.slerp(_targetQuat, 1 - Math.exp(-6.0 * dt));
+      camera.lookAt(cur.current.x * 0.16, cur.current.y * 0.12, 0);
     }
 
     if (cloudsRef.current) {
-      cloudsRef.current.rotation.y += dt * 0.025;
+      cloudsRef.current.rotation.y += dt * 0.022;
     }
 
     if (!readySentRef.current) {
@@ -671,73 +989,86 @@ function GlobeAssembly({
   });
 
   return (
-    <group ref={stageGroupRef}>
-      {/* Tilted Earth Sphere + Markers */}
-      <group ref={spinGroupRef}>
-        <mesh geometry={geometry}>
-          <meshStandardMaterial
-            map={colorMap}
-            bumpMap={bumpMap}
-            bumpScale={config.bumpScale * 0.045}
-            roughness={0.76}
-            metalness={0.04}
-          />
-        </mesh>
+    <>
+      {/* Solar key light synced dynamically with the atmospheric scattering terminator */}
+      <directionalLight
+        ref={keyLightRef}
+        position={[config.radius * 5, config.radius * 1.6, config.radius * 3.6]}
+        intensity={config.pointLightIntensity}
+        color="#fff4e6"
+      />
+      <ambientLight intensity={config.ambientIntensity * 0.42} color="#9ab2d4" />
 
-        {/* Drifting atmospheric cloud shell */}
-        <mesh ref={cloudsRef} geometry={cloudGeometry}>
-          <meshStandardMaterial
-            map={cloudMap}
-            transparent
-            opacity={0.46}
-            depthWrite={false}
-            roughness={0.9}
-            metalness={0}
-          />
-        </mesh>
-
-        {/* Subtle optional wireframe overlay */}
-        {config.showWireframe && (
-          <mesh geometry={wireframeGeometry}>
-            <meshBasicMaterial
-              color={config.wireframeColor}
-              wireframe
-              transparent
-              opacity={0.07}
+      <group ref={stageGroupRef}>
+        {/* Tilted Earth Sphere + Night Lights + Clouds + Markers */}
+        <group ref={spinGroupRef}>
+          <mesh geometry={geometry}>
+            <meshStandardMaterial
+              map={colorMap}
+              bumpMap={bumpMap}
+              bumpScale={config.bumpScale * 0.045}
+              roughness={0.78}
+              metalness={0.04}
             />
           </mesh>
-        )}
 
-        {/* Interactive country/location markers */}
-        {markersVisible &&
-          markers.map((marker, index) => (
-            <Marker
-              key={`marker-${index}-${marker.label || marker.lat}-${marker.lng}`}
-              marker={marker}
-              radius={config.radius}
-              isActive={activeCountry === marker.label}
-              onClick={onMarkerClick}
-              onHover={onMarkerHover}
+          {/* Night hemisphere city lights emerging smoothly past sunset terminator */}
+          <NightLightsLayer
+            radius={config.radius}
+            nightMap={nightMap}
+            sunDirRef={sunDirRef}
+          />
+
+          {/* Drifting atmospheric cloud shell */}
+          <mesh ref={cloudsRef} geometry={cloudGeometry}>
+            <meshStandardMaterial
+              map={cloudMap}
+              transparent
+              opacity={0.44}
+              depthWrite={false}
+              roughness={0.92}
+              metalness={0}
             />
-          ))}
+          </mesh>
+
+          {/* Optional wireframe (disabled by default) */}
+          {config.showWireframe && (
+            <mesh geometry={wireframeGeometry}>
+              <meshBasicMaterial
+                color={config.wireframeColor}
+                wireframe
+                transparent
+                opacity={0.07}
+              />
+            </mesh>
+          )}
+
+          {/* Interactive country/location markers */}
+          {markersVisible &&
+            markers.map((marker, index) => (
+              <Marker
+                key={`marker-${index}-${marker.label || marker.lat}-${marker.lng}`}
+                marker={marker}
+                radius={config.radius}
+                isActive={activeCountry === marker.label}
+                onClick={onMarkerClick}
+                onHover={onMarkerHover}
+              />
+            ))}
+        </group>
+
+        {/* Dynamic Atmospheric Scattering & Sunrise/Sunset Terminator Glow (NO blue outline ring!) */}
+        {config.showAtmosphere && (
+          <DynamicAtmosphere
+            radius={config.radius}
+            sunDirRef={sunDirRef}
+            dayColor={config.atmosphereColor}
+            terminatorColor={config.terminatorColor}
+            intensity={config.atmosphereIntensity}
+          />
+        )}
       </group>
-
-      {/* Delicate orbital ring */}
-      <mesh rotation={[Math.PI / 2 - 0.22, 0, 0]}>
-        <torusGeometry args={[config.radius * 1.32, 0.0045, 8, 128]} />
-        <meshBasicMaterial color="#54c7ff" transparent opacity={0.14} depthWrite={false} />
-      </mesh>
-
-      {/* Atmosphere Fresnel glow */}
-      {config.showAtmosphere && (
-        <Atmosphere
-          radius={config.radius}
-          color={config.atmosphereColor}
-          intensity={config.atmosphereIntensity}
-          blur={config.atmosphereBlur}
-        />
-      )}
-    </group>
+    </>
   );
 }
 
@@ -766,18 +1097,6 @@ function Scene({
 }: SceneProps) {
   return (
     <>
-      <ambientLight intensity={config.ambientIntensity} color="#d9e8ff" />
-      <directionalLight
-        position={[config.radius * 5.2, config.radius * 2.2, config.radius * 4.5]}
-        intensity={config.pointLightIntensity}
-        color="#fff6eb"
-      />
-      <directionalLight
-        position={[-config.radius * 4, config.radius * 1.2, -config.radius * 2.5]}
-        intensity={config.pointLightIntensity * 0.42}
-        color="#54c7ff"
-      />
-
       <Starfield />
 
       <GlobeAssembly
@@ -808,7 +1127,7 @@ function Scene({
 }
 
 // ============================================================================
-// Loading Fallback (minimal silent placeholder — outer Earth stage handles intro)
+// Loading Fallback
 // ============================================================================
 
 function LoadingFallback() {
@@ -821,26 +1140,27 @@ function LoadingFallback() {
 
 const defaultConfig: Required<Globe3DConfig> = {
   radius: 2,
-  globeColor: "#1a1a2e",
+  globeColor: "#141822",
   textureUrl: DEFAULT_EARTH_TEXTURE,
   bumpMapUrl: DEFAULT_BUMP_TEXTURE,
   showAtmosphere: true,
-  atmosphereColor: "#4da6ff",
-  atmosphereIntensity: 0.72,
+  atmosphereColor: "#72b7ff",
+  terminatorColor: "#ff9b54",
+  atmosphereIntensity: 0.78,
   atmosphereBlur: 2.3,
-  bumpScale: 1.6,
-  autoRotateSpeed: 0.3,
+  bumpScale: 1.65,
+  autoRotateSpeed: 0.28,
   enableZoom: false,
   enablePan: false,
   enableRotate: true,
-  minDistance: 5,
+  minDistance: 4.5,
   maxDistance: 15,
   initialRotation: { x: 0, y: 0 },
   markerSize: 0.06,
   showWireframe: false,
   wireframeColor: "#4a9eff",
-  ambientIntensity: 0.55,
-  pointLightIntensity: 1.85,
+  ambientIntensity: 0.42,
+  pointLightIntensity: 2.15,
   backgroundColor: null,
 };
 
@@ -910,7 +1230,7 @@ export function Globe3D({
         onCreated={({ gl }) => {
           gl.outputColorSpace = THREE.SRGBColorSpace;
           gl.toneMapping = THREE.ACESFilmicToneMapping;
-          gl.toneMappingExposure = 1.12;
+          gl.toneMappingExposure = 1.14;
         }}
       >
         <Suspense fallback={<LoadingFallback />}>

@@ -25,6 +25,7 @@
 
   /* Typography */
   --font-display: 'Urbanist', -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-serif: 'Newsreader', Georgia, 'Times New Roman', serif;
   --font-mono: 'IBM Plex Mono', ui-monospace, SFMono-Regular, monospace;
 
   /* Spacing & Layout */
@@ -481,8 +482,14 @@ p {
   transition: opacity 0.55s var(--ease-out-expo), background 0.55s ease;
 }
 
-.app-shell[data-intro='active'] .persistent-globe-scrim {
-  opacity: 0.14;
+.app-shell[data-intro='active'] .persistent-globe-scrim,
+.app-shell[data-flight='active'] .persistent-globe-scrim {
+  opacity: 0.16;
+}
+
+.app-shell[data-flight='active'] .app-main {
+  opacity: 0;
+  pointer-events: none;
 }
 
 .persistent-globe-scrim.is-home {
