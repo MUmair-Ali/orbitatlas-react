@@ -1,6 +1,6 @@
 import { memo, useState } from 'react';
 import { NavLink } from 'react-router-dom';
-import { HiOutlineArrowUpRight } from 'react-icons/hi2';
+import { IconArrowUpRight } from './AtlasIcons';
 import './styles/CountryCard.css';
 
 function formatCoordShort(latlng) {
@@ -63,6 +63,7 @@ const CountryCard = memo(({ country, index = 0, variant = 'index', isFeatured = 
                 src={imgSrc}
                 alt={flags?.alt || `Flag of ${commonName}`}
                 loading="lazy"
+                decoding="async"
                 referrerPolicy="no-referrer"
                 className="atlas-plate-img"
                 onError={handleImgError}
@@ -80,7 +81,7 @@ const CountryCard = memo(({ country, index = 0, variant = 'index', isFeatured = 
             <div className="atlas-plate-head">
               <span className="atlas-plate-idx mono">{rowIndex}</span>
               <h3 className="atlas-plate-title">{commonName}</h3>
-              <HiOutlineArrowUpRight className="atlas-plate-arrow" aria-hidden="true" />
+              <IconArrowUpRight size={17} className="atlas-plate-arrow" />
             </div>
             <div className="atlas-plate-meta">
               <span className="condensed">{region || 'Global'}</span>
@@ -117,6 +118,7 @@ const CountryCard = memo(({ country, index = 0, variant = 'index', isFeatured = 
               src={imgSrc}
               alt={flags?.alt || `Flag of ${commonName}`}
               loading="lazy"
+              decoding="async"
               referrerPolicy="no-referrer"
               className="index-flag-img"
               onError={handleImgError}
@@ -152,7 +154,7 @@ const CountryCard = memo(({ country, index = 0, variant = 'index', isFeatured = 
             : '—'}
         </span>
 
-        <HiOutlineArrowUpRight className="index-row-arrow" aria-hidden="true" />
+        <IconArrowUpRight size={18} className="index-row-arrow" />
       </NavLink>
     </li>
   );

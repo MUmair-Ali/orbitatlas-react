@@ -3,10 +3,10 @@ import { NavLink } from 'react-router-dom';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import {
-  HiOutlineArrowDown,
-  HiOutlineArrowRight,
-  HiOutlineGlobeAlt,
-} from 'react-icons/hi2';
+  IconArrowDown,
+  IconArrowRight,
+  IconOrbitFlight,
+} from '../components/UI/AtlasIcons';
 import { useGlobeStage } from '../context/GlobeStageContext';
 import {
   FEATURED_CHAPTERS,
@@ -291,14 +291,14 @@ const Home = memo(() => {
             <div className="hero-cta-row hero-reveal">
               <NavLink to="/country" className="btn-primary">
                 <span>Explore 250 Nations</span>
-                <HiOutlineArrowRight aria-hidden="true" />
+                <IconArrowRight size={16} />
               </NavLink>
               <button
                 type="button"
                 className="btn-ghost"
                 onClick={() => startOrbitalFlight()}
               >
-                <HiOutlineGlobeAlt aria-hidden="true" />
+                <IconOrbitFlight size={16} />
                 <span>Launch Orbital Flight</span>
               </button>
             </div>
@@ -311,7 +311,7 @@ const Home = memo(() => {
             aria-label="Scroll to world overview"
           >
             <span className="condensed">Scroll to orbit</span>
-            <HiOutlineArrowDown className="scroll-cue-arrow" aria-hidden="true" />
+            <IconArrowDown size={15} className="scroll-cue-arrow" />
           </button>
         </div>
       </section>
@@ -408,7 +408,7 @@ const Home = memo(() => {
                     className="btn-text-link"
                   >
                     <span>Inspect {chapter.countryName}</span>
-                    <HiOutlineArrowRight aria-hidden="true" />
+                    <IconArrowRight size={15} />
                   </NavLink>
 
                   <button
@@ -416,7 +416,7 @@ const Home = memo(() => {
                     className="btn-ghost chapter-fly-btn"
                     onClick={() => startOrbitalFlight(chapter.countryName)}
                   >
-                    <HiOutlineGlobeAlt aria-hidden="true" />
+                    <IconOrbitFlight size={15} />
                     <span>Fly Here</span>
                   </button>
                 </div>
@@ -451,7 +451,7 @@ const Home = memo(() => {
                   {String(idx + 1).padStart(2, '0')}
                 </span>
                 <span className="region-name">{region}</span>
-                <HiOutlineArrowRight className="region-arrow" aria-hidden="true" />
+                <IconArrowRight size={20} className="region-arrow" />
               </NavLink>
             ))}
           </div>
@@ -459,7 +459,7 @@ const Home = memo(() => {
           <div className="regions-cta">
             <NavLink to="/country" className="btn-primary">
               <span>Open Full Country Atlas</span>
-              <HiOutlineArrowRight aria-hidden="true" />
+              <IconArrowRight size={16} />
             </NavLink>
             <NavLink to="/contact" className="btn-ghost">
               <span>Correspondence</span>

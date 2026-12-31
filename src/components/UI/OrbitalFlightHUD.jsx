@@ -1,11 +1,7 @@
 import { memo, useEffect, useRef } from 'react';
 import { NavLink } from 'react-router-dom';
 import gsap from 'gsap';
-import {
-  HiOutlineArrowLeft,
-  HiOutlineArrowRight,
-  HiOutlineXMark,
-} from 'react-icons/hi2';
+import { IconArrowLeft, IconArrowRight, IconClose } from './AtlasIcons';
 import { formatPopulation } from '../../data/featuredCoords';
 import { ORBIT_EASE, prefersReducedMotion } from '../../utils/orbitalMotion';
 import './styles/OrbitalFlightHUD.css';
@@ -71,7 +67,7 @@ const OrbitalFlightHUD = memo(({ target, index, total, onPrev, onNext, onClose }
           <svg className="orbit-ring-svg" viewBox="0 0 56 56" aria-hidden="true">
             <circle cx="28" cy="28" r="26" />
           </svg>
-          <HiOutlineXMark size={16} aria-hidden="true" />
+          <IconClose size={16} />
         </button>
       </div>
 
@@ -116,7 +112,7 @@ const OrbitalFlightHUD = memo(({ target, index, total, onPrev, onNext, onClose }
             <svg className="orbit-ring-svg" viewBox="0 0 56 56" aria-hidden="true">
               <circle cx="28" cy="28" r="26" />
             </svg>
-            <HiOutlineArrowLeft size={15} aria-hidden="true" />
+            <IconArrowLeft size={15} />
           </button>
           <button
             type="button"
@@ -127,7 +123,7 @@ const OrbitalFlightHUD = memo(({ target, index, total, onPrev, onNext, onClose }
             <svg className="orbit-ring-svg" viewBox="0 0 56 56" aria-hidden="true">
               <circle cx="28" cy="28" r="26" />
             </svg>
-            <HiOutlineArrowRight size={15} aria-hidden="true" />
+            <IconArrowRight size={15} />
           </button>
         </div>
 
@@ -137,7 +133,7 @@ const OrbitalFlightHUD = memo(({ target, index, total, onPrev, onNext, onClose }
           onClick={onClose}
         >
           <span className="btn-label">Open Dossier</span>
-          <HiOutlineArrowRight aria-hidden="true" />
+          <IconArrowRight size={16} />
         </NavLink>
       </div>
     </aside>

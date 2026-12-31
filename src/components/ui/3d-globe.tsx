@@ -177,15 +177,26 @@ function easeInOutCubic(t: number): number {
 // Also provides night-side city lights & cloud cover maps.
 // ============================================================================
 
+function detectLowPowerDevice(): boolean {
+  if (typeof window === "undefined") return false;
+  const smallScreen = window.innerWidth < 768;
+  const lowCores =
+    typeof navigator !== "undefined" &&
+    typeof navigator.hardwareConcurrency === "number" &&
+    navigator.hardwareConcurrency <= 4;
+  return smallScreen || lowCores;
+}
+
 function useResilientEarthMaps(textureUrl: string, bumpMapUrl: string) {
   const localMaps = useMemo(() => {
-    const generated = createEarthTextures({ highRes: true });
+    const isLowPower = detectLowPowerDevice();
+    const generated = createEarthTextures({ highRes: !isLowPower });
     const albedo = new THREE.CanvasTexture(generated.albedoCanvas);
     albedo.colorSpace = THREE.SRGBColorSpace;
-    albedo.anisotropy = 8;
+    albedo.anisotropy = isLowPower ? 2 : 8;
 
     const bump = new THREE.CanvasTexture(generated.bumpCanvas);
-    bump.anisotropy = 4;
+    bump.anisotropy = isLowPower ? 1 : 4;
 
     const clouds = new THREE.CanvasTexture(generated.cloudCanvas);
     clouds.colorSpace = THREE.SRGBColorSpace;
@@ -274,7 +285,7 @@ function useResilientEarthMaps(textureUrl: string, bumpMapUrl: string) {
 
 function Starfield() {
   const meshRef = useRef<THREE.InstancedMesh>(null);
-  const count = 900;
+  const count = useMemo(() => (detectLowPowerDevice() ? 360 : 720), []);
 
   useEffect(() => {
     const mesh = meshRef.current;
@@ -299,9 +310,10 @@ function Starfield() {
     mesh.instanceMatrix.needsUpdate = true;
     if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
     mesh.computeBoundingSphere();
-  }, []);
+  }, [count]);
 
   useFrame((_, delta) => {
+    if (typeof document !== "undefined" && document.hidden) return;
     if (meshRef.current) {
       meshRef.current.rotation.y -= Math.min(delta, 0.05) * 0.006;
     }
@@ -309,7 +321,7 @@ function Starfield() {
 
   return (
     <instancedMesh ref={meshRef} args={[undefined, undefined, count]}>
-      <sphereGeometry args={[0.02, 5, 5]} />
+      <sphereGeometry args={[0.02, 4, 4]} />
       <meshBasicMaterial color="#ffffff" transparent opacity={0.72} />
     </instancedMesh>
   );
@@ -804,6 +816,7 @@ function GlobeAssembly({
   }, [geometry, cloudGeometry, wireframeGeometry]);
 
   useFrame((_, rawDelta) => {
+    if (typeof document !== "undefined" && document.hidden) return;
     const dt = Math.min(rawDelta, 0.055);
     const s = stageRef?.current;
     const isMobile = typeof window !== "undefined" && window.innerWidth < 900;
@@ -1197,13 +1210,16 @@ export function Globe3D({
     }
   }, [onReady]);
 
+  const isLowPower = useMemo(() => detectLowPowerDevice(), []);
+
   if (webglFailed) {
     return (
       <div className={cn("globe3d-container globe3d-fallback", className)}>
         <img
-          src="/banner.png"
+          src="/images/banner-opt.webp"
           alt="OrbitAtlas Earth"
           className="globe3d-fallback-img"
+          decoding="async"
         />
       </div>
     );
@@ -1213,11 +1229,11 @@ export function Globe3D({
     <div className={cn("globe3d-container", className)}>
       <Canvas
         gl={{
-          antialias: true,
+          antialias: !isLowPower,
           alpha: true,
           powerPreference: "high-performance",
         }}
-        dpr={[1, 2]}
+        dpr={isLowPower ? [1, 1.35] : [1, 1.75]}
         camera={{
           fov: 40,
           near: 0.1,

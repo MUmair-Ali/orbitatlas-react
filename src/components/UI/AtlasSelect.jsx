@@ -1,5 +1,5 @@
 import { memo, useCallback, useEffect, useId, useRef, useState } from 'react';
-import { HiOutlineChevronDown, HiOutlineCheck } from 'react-icons/hi2';
+import { IconCheck, IconChevronDown } from './AtlasIcons';
 import './styles/AtlasSelect.css';
 
 /**
@@ -72,10 +72,7 @@ const AtlasSelect = memo(({ label, value, options, onChange }) => {
           onKeyDown={handleTriggerKeyDown}
         >
           <span className="atlas-select-value">{selectedOption?.label}</span>
-          <HiOutlineChevronDown
-            className="atlas-select-chevron"
-            aria-hidden="true"
-          />
+          <IconChevronDown size={15} className="atlas-select-chevron" />
         </button>
 
         <ul
@@ -100,10 +97,7 @@ const AtlasSelect = memo(({ label, value, options, onChange }) => {
                 >
                   <span>{opt.label}</span>
                   {isSelected && (
-                    <HiOutlineCheck
-                      className="atlas-select-check"
-                      aria-hidden="true"
-                    />
+                    <IconCheck size={15} className="atlas-select-check" />
                   )}
                 </button>
               </li>

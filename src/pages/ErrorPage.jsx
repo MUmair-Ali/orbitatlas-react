@@ -1,6 +1,6 @@
 import { memo } from 'react';
 import { NavLink, useRouteError } from 'react-router-dom';
-import { HiOutlineArrowLeft } from 'react-icons/hi2';
+import { IconArrowLeft } from '../components/UI/AtlasIcons';
 import './styles/ErrorPage.css';
 
 const ErrorPage = memo(() => {
@@ -24,7 +24,7 @@ const ErrorPage = memo(() => {
             <svg className="orbit-ring-svg" viewBox="0 0 56 56" aria-hidden="true">
               <circle cx="28" cy="28" r="26" />
             </svg>
-            <HiOutlineArrowLeft size={18} aria-hidden="true" />
+            <IconArrowLeft size={18} />
           </NavLink>
           <NavLink to="/" className="btn-text-link">
             <span>Return to Orbit Overview</span>

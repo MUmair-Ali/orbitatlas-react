@@ -1,10 +1,10 @@
 import { memo } from 'react';
 import {
-  HiOutlineBars3,
-  HiOutlineMagnifyingGlass,
-  HiOutlineSquares2X2,
-  HiOutlineXMark,
-} from 'react-icons/hi2';
+  IconClose,
+  IconSearch,
+  IconViewAtlas,
+  IconViewIndex,
+} from './AtlasIcons';
 import AtlasSelect from './AtlasSelect';
 import './styles/SearchFilter.css';
 
@@ -30,13 +30,15 @@ const SearchFilter = memo(
     setViewMode,
     totalCount,
   }) => {
+    const hasActiveFilter = Boolean(search.trim()) || filter !== 'all';
+
     return (
       <section className="filter-bar" aria-label="Search and filter countries">
         <div className="filter-top-row">
           <div className="search-field">
-            <HiOutlineMagnifyingGlass className="search-icon" aria-hidden="true" />
+            <IconSearch size={17} className="search-icon" />
             <input
-              type="text"
+              type="search"
               className="search-input"
               placeholder="Search nation, capital, or ISO code..."
               value={search}
@@ -48,9 +50,9 @@ const SearchFilter = memo(
                 type="button"
                 className="search-clear"
                 onClick={() => setSearch('')}
-                aria-label="Clear search"
+                aria-label="Clear search query"
               >
-                <HiOutlineXMark size={16} />
+                <IconClose size={15} />
               </button>
             )}
           </div>
@@ -70,7 +72,7 @@ const SearchFilter = memo(
                 aria-pressed={viewMode === 'index'}
                 onClick={() => setViewMode('index')}
               >
-                <HiOutlineBars3 size={14} aria-hidden="true" />
+                <IconViewIndex size={14} />
                 <span>Index</span>
               </button>
               <button
@@ -79,7 +81,7 @@ const SearchFilter = memo(
                 aria-pressed={viewMode === 'atlas'}
                 onClick={() => setViewMode('atlas')}
               >
-                <HiOutlineSquares2X2 size={14} aria-hidden="true" />
+                <IconViewAtlas size={14} />
                 <span>Atlas</span>
               </button>
             </div>
@@ -104,9 +106,23 @@ const SearchFilter = memo(
             })}
           </div>
 
-          <p className="results-count mono">
-            {totalCount} {totalCount === 1 ? 'nation' : 'nations'}
-          </p>
+          <div className="results-status-wrap">
+            {hasActiveFilter && (
+              <button
+                type="button"
+                className="filter-reset-btn condensed"
+                onClick={() => {
+                  setSearch('');
+                  setFilter('all');
+                }}
+              >
+                Reset
+              </button>
+            )}
+            <p className="results-count mono" aria-live="polite">
+              {totalCount} {totalCount === 1 ? 'nation' : 'nations'}
+            </p>
+          </div>
         </div>
       </section>
     );

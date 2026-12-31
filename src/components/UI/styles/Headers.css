@@ -20,8 +20,8 @@
 
 .site-header.is-scrolled {
   height: 66px;
-  background-color: rgba(6, 9, 15, 0.9);
-  border-bottom-color: var(--border-hairline);
+  background-color: rgba(11, 17, 25, 0.92);
+  border-bottom-color: var(--border-strong);
 }
 
 .header-inner {

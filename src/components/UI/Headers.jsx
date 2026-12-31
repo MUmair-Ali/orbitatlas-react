@@ -2,7 +2,8 @@ import { memo, useCallback, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { NavLink, useLocation } from 'react-router-dom';
 import gsap from 'gsap';
-import { HiOutlineArrowUpRight, HiOutlineXMark } from 'react-icons/hi2';
+import { IconArrowUpRight, IconClose } from './AtlasIcons';
+import { BrandLogo } from './BrandLogo';
 import { useGlobeStage } from '../../context/GlobeStageContext';
 import {
   ORBIT_EASE,
@@ -11,10 +12,12 @@ import {
   prefersReducedMotion,
 } from '../../utils/orbitalMotion';
 import footerContent from '../../api/footer.json';
-import orbitHorizonImg from '../../assets/images/nav_orbit_horizon_1798643864566.jpg';
-import sunriseLimbImg from '../../assets/images/nav_sunrise_limb_1798643863693.jpg';
-import atlasTopoImg from '../../assets/images/nav_atlas_topo_1798726933805.jpg';
 import './styles/Headers.css';
+
+const ORBIT_HORIZON_IMG = '/images/orbit-horizon.webp';
+const SUNRISE_LIMB_IMG = '/images/sunrise-limb.webp';
+const ATLAS_TOPO_IMG = '/images/atlas-topo.webp';
+const BANNER_OPT_IMG = '/images/banner-opt.webp';
 
 const MENU_LINKS = [
   {
@@ -25,7 +28,7 @@ const MENU_LINKS = [
     meta: 'Orbital Narrative',
     coords: '00.00° N · 00.00° E',
     caption: 'Begin above the living planet and trace seven curated destinations along the terminator.',
-    image: orbitHorizonImg,
+    image: ORBIT_HORIZON_IMG,
     imageAlt: 'Aerial satellite perspective of coastal emerald islands and cobalt ocean currents',
   },
   {
@@ -36,7 +39,7 @@ const MENU_LINKS = [
     meta: 'Interactive 3D Tour',
     coords: '28.39° N · 84.12° E',
     caption: 'Launch a curved great-circle camera flight across featured markers on the persistent 3D globe.',
-    image: sunriseLimbImg,
+    image: SUNRISE_LIMB_IMG,
     imageAlt: 'Warm sunrise terminator illuminating Earth atmosphere from low orbit',
   },
   {
@@ -47,7 +50,7 @@ const MENU_LINKS = [
     meta: 'Curated Almanac',
     coords: '20.00° N · 12.00° E',
     caption: 'An editorial ledger of notable nations, capitals, populations, and planetary milestones.',
-    image: '/banner.png',
+    image: BANNER_OPT_IMG,
     imageAlt: 'High-contrast globe rendering of planet Earth suspended in deep space',
     isGlobePlate: true,
   },
@@ -59,7 +62,7 @@ const MENU_LINKS = [
     meta: 'Complete Directory',
     coords: '250 Nations',
     caption: 'Search, filter, and inspect every nation with official 2D flag plates and geographic dossiers.',
-    image: atlasTopoImg,
+    image: ATLAS_TOPO_IMG,
     imageAlt: 'Satellite topography of snow-capped Himalayan ridges and glacial river basins',
   },
   {
@@ -70,7 +73,7 @@ const MENU_LINKS = [
     meta: 'Correspondence',
     coords: '24.86° N · 67.00° E',
     caption: 'Reach out with geographic corrections, atlas suggestions, or collaboration inquiries.',
-    image: sunriseLimbImg,
+    image: SUNRISE_LIMB_IMG,
     imageAlt: 'Orbital horizon glow sweeping over Earth cloud cover',
   },
 ];
@@ -94,10 +97,12 @@ const Headers = memo(() => {
   const { startOrbitalFlight, bearing } = useGlobeStage();
 
   const triggerRef = useRef(null);
+  const closeBtnRef = useRef(null);
   const portalRef = useRef(null);
   const apertureImgRef = useRef(null);
   const timelineRef = useRef(null);
   const isClosingRef = useRef(false);
+  const lastFocusedRef = useRef(null);
 
   const magneticProps = attachMagneticHandlers(0.18);
 
@@ -140,9 +145,17 @@ const Headers = memo(() => {
       document.body.style.overflow = '';
 
       const portalEl = portalRef.current;
+      const restoreFocus = () => {
+        const target = lastFocusedRef.current || triggerRef.current;
+        if (target && typeof target.focus === 'function') {
+          window.requestAnimationFrame(() => target.focus());
+        }
+      };
+
       if (immediate || prefersReducedMotion() || !portalEl) {
         isClosingRef.current = false;
         setPortalMounted(false);
+        restoreFocus();
         return;
       }
 
@@ -154,6 +167,7 @@ const Headers = memo(() => {
         onComplete: () => {
           isClosingRef.current = false;
           setPortalMounted(false);
+          restoreFocus();
         },
       });
       timelineRef.current = tl;
@@ -197,6 +211,7 @@ const Headers = memo(() => {
   );
 
   const openMenu = useCallback(() => {
+    lastFocusedRef.current = document.activeElement;
     timelineRef.current?.kill();
     isClosingRef.current = false;
     setActivePreviewKey(getInitialActiveKey(location.pathname));
@@ -308,14 +323,39 @@ const Headers = memo(() => {
     };
   }, []);
 
-  // Keyboard dismissal (Escape)
+  // Keyboard dismissal (Escape) & dialog focus trap
   useEffect(() => {
     if (!menuOpen) return;
+    const focusTimer = window.setTimeout(() => {
+      closeBtnRef.current?.focus();
+    }, 120);
+
     const onKeyDown = (e) => {
-      if (e.key === 'Escape') closeMenu();
+      if (e.key === 'Escape') {
+        closeMenu();
+        return;
+      }
+      if (e.key === 'Tab' && portalRef.current) {
+        const focusables = portalRef.current.querySelectorAll(
+          'a[href], button:not([disabled]), [tabindex]:not([tabindex="-1"])',
+        );
+        if (focusables.length === 0) return;
+        const first = focusables[0];
+        const last = focusables[focusables.length - 1];
+        if (e.shiftKey && document.activeElement === first) {
+          e.preventDefault();
+          last.focus();
+        } else if (!e.shiftKey && document.activeElement === last) {
+          e.preventDefault();
+          first.focus();
+        }
+      }
     };
     window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
+    return () => {
+      window.clearTimeout(focusTimer);
+      window.removeEventListener('keydown', onKeyDown);
+    };
   }, [menuOpen, closeMenu]);
 
   // Close portal on route change safely
@@ -389,17 +429,11 @@ const Headers = memo(() => {
                   className="portal-brand portal-reveal"
                   onClick={() => closeMenu()}
                 >
-                  <img
-                    src="/globe.png"
-                    alt=""
-                    width="22"
-                    height="22"
-                    className="portal-brand-mark"
-                  />
-                  <span>OrbitAtlas</span>
+                  <BrandLogo size={24} />
                 </NavLink>
 
                 <button
+                  ref={closeBtnRef}
                   type="button"
                   className="btn-orbital-circle portal-close-btn portal-reveal"
                   onClick={() => closeMenu()}
@@ -408,7 +442,7 @@ const Headers = memo(() => {
                   <svg className="orbit-ring-svg" viewBox="0 0 56 56" aria-hidden="true">
                     <circle cx="28" cy="28" r="26" />
                   </svg>
-                  <HiOutlineXMark size={19} aria-hidden="true" />
+                  <IconClose size={18} />
                 </button>
               </div>
 
@@ -435,9 +469,9 @@ const Headers = memo(() => {
                             {item.meta} · {item.coords}
                           </span>
                         </span>
-                        <HiOutlineArrowUpRight
+                        <IconArrowUpRight
+                          size={20}
                           className="portal-link-arrow"
-                          aria-hidden="true"
                         />
                       </>
                     );
@@ -499,6 +533,7 @@ const Headers = memo(() => {
                         src={activePreview.image}
                         alt={activePreview.imageAlt}
                         className="portal-aperture-img"
+                        decoding="async"
                       />
                       <span className="portal-aperture-vignette" aria-hidden="true" />
                       <span className="portal-crosshair tl" aria-hidden="true" />
@@ -533,7 +568,7 @@ const Headers = memo(() => {
                   className="btn-text-link portal-github-link"
                 >
                   <span>GitHub · M.Umair Ali</span>
-                  <HiOutlineArrowUpRight aria-hidden="true" />
+                  <IconArrowUpRight size={14} />
                 </a>
               </div>
             </div>
@@ -546,16 +581,9 @@ const Headers = memo(() => {
     <>
       <header className={`site-header ${scrolled ? 'is-scrolled' : ''}`}>
         <div className="container header-inner">
-          {/* Left: Minimal Brand Emblem & Wordmark */}
+          {/* Left: Custom Geometric Brand Mark & Wordmark */}
           <NavLink to="/" className="header-brand" aria-label="OrbitAtlas home">
-            <img
-              src="/globe.png"
-              alt=""
-              className="header-logo-mark"
-              width="22"
-              height="22"
-            />
-            <span className="header-wordmark">OrbitAtlas</span>
+            <BrandLogo size={26} compact />
           </NavLink>
 
           {/* Center: Live Location-Aware Orbital Bearing Instrument */}

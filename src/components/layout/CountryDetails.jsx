@@ -1,11 +1,11 @@
 import { memo, useCallback, useEffect, useState } from 'react';
 import { NavLink, useParams } from 'react-router-dom';
 import {
-  HiOutlineArrowLeft,
-  HiOutlineArrowPath,
-  HiOutlineArrowUpRight,
-  HiOutlineGlobeAlt,
-} from 'react-icons/hi2';
+  IconArrowLeft,
+  IconArrowUpRight,
+  IconOrbitFlight,
+  IconRefresh,
+} from '../UI/AtlasIcons';
 import { getCountry } from '../../api/postApi';
 import { useGlobeStage } from '../../context/GlobeStageContext';
 import './CountryDetails.css';
@@ -81,7 +81,7 @@ const CountryDetails = memo(() => {
           <h1 className="details-error-title">{error || 'Profile unavailable'}</h1>
           <div className="details-error-actions">
             <NavLink to="/country" className="btn-primary">
-              <HiOutlineArrowLeft aria-hidden="true" />
+              <IconArrowLeft size={16} />
               <span>Back to Atlas</span>
             </NavLink>
             <button
@@ -234,7 +234,7 @@ const CountryDetails = memo(() => {
       <div className="container">
         <div className="details-back-row">
           <NavLink to="/country" className="btn-text-link">
-            <HiOutlineArrowLeft aria-hidden="true" />
+            <IconArrowLeft size={15} />
             <span>Back to Country Atlas</span>
           </NavLink>
         </div>
@@ -252,9 +252,9 @@ const CountryDetails = memo(() => {
               onClick={() => loadCountry({ forceRefresh: true })}
               disabled={refreshing}
             >
-              <HiOutlineArrowPath
+              <IconRefresh
+                size={15}
                 className={refreshing ? 'spin-slow' : ''}
-                aria-hidden="true"
               />
               {refreshing ? 'Retrying...' : 'Retry Live Data'}
             </button>
@@ -298,7 +298,7 @@ const CountryDetails = memo(() => {
                 className="btn-primary details-orbit-btn"
                 onClick={() => flyToCountry(country)}
               >
-                <HiOutlineGlobeAlt aria-hidden="true" />
+                <IconOrbitFlight size={16} />
                 <span>Fly in 3D Orbit</span>
               </button>
 
@@ -310,7 +310,7 @@ const CountryDetails = memo(() => {
                   className="btn-ghost details-map-link"
                 >
                   <span>Google Maps</span>
-                  <HiOutlineArrowUpRight aria-hidden="true" />
+                  <IconArrowUpRight size={15} />
                 </a>
               )}
               {country.maps?.openStreetMaps && (
@@ -321,7 +321,7 @@ const CountryDetails = memo(() => {
                   className="btn-ghost details-map-link"
                 >
                   <span>OpenStreetMap</span>
-                  <HiOutlineArrowUpRight aria-hidden="true" />
+                  <IconArrowUpRight size={15} />
                 </a>
               )}
             </div>

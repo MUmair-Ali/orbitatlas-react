@@ -1,15 +1,18 @@
 import { memo, useCallback, useState } from 'react';
-import { HiOutlineArrowRight, HiOutlineCheckCircle } from 'react-icons/hi2';
-import { IoCallSharp } from 'react-icons/io5';
-import { MdPlace } from 'react-icons/md';
-import { TbMailPlus } from 'react-icons/tb';
+import {
+  IconArrowRight,
+  IconCheckCircle,
+  IconLocation,
+  IconMail,
+  IconPhone,
+} from '../components/UI/AtlasIcons';
 import footerContent from '../api/footer.json';
 import './styles/Contact.css';
 
 const iconMap = {
-  IoCallSharp: <IoCallSharp aria-hidden="true" />,
-  MdPlace: <MdPlace aria-hidden="true" />,
-  TbMailPlus: <TbMailPlus aria-hidden="true" />,
+  IoCallSharp: <IconPhone size={16} />,
+  MdPlace: <IconLocation size={16} />,
+  TbMailPlus: <IconMail size={16} />,
 };
 
 const Contact = memo(() => {
@@ -80,7 +83,7 @@ const Contact = memo(() => {
         <div className="contact-form-col">
           {submitted ? (
             <div className="contact-receipt" role="status" aria-live="polite">
-              <HiOutlineCheckCircle className="receipt-icon" aria-hidden="true" />
+              <IconCheckCircle size={32} className="receipt-icon" />
               <h2 className="receipt-title">Dispatch received</h2>
               <p className="receipt-copy">
                 Thank you, {submitted.name}. Your note has been logged for{' '}
@@ -168,7 +171,7 @@ const Contact = memo(() => {
               <div className="contact-submit-row">
                 <button type="submit" className="btn-primary">
                   <span>Send Dispatch</span>
-                  <HiOutlineArrowRight aria-hidden="true" />
+                  <IconArrowRight size={16} />
                 </button>
               </div>
             </form>

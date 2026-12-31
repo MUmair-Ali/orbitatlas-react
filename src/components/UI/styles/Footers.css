@@ -3,7 +3,7 @@
   overflow: hidden;
   padding-top: clamp(5rem, 11vh, 8.5rem);
   padding-bottom: clamp(2rem, 4vh, 3rem);
-  background-color: #06090f;
+  background-color: var(--bg-obsidian);
   border-top: 1px solid var(--border-hairline);
 }
 
@@ -28,9 +28,9 @@
   inset: 0;
   background: linear-gradient(
     180deg,
-    rgba(6, 9, 15, 0.96) 0%,
-    rgba(6, 9, 15, 0.72) 48%,
-    rgba(6, 9, 15, 0.94) 100%
+    rgba(11, 17, 25, 0.96) 0%,
+    rgba(11, 17, 25, 0.72) 48%,
+    rgba(11, 17, 25, 0.94) 100%
   );
 }
 
@@ -150,6 +150,12 @@
   justify-content: space-between;
   gap: 1rem 2rem;
   padding-top: 1.5rem;
+}
+
+.footer-legal-wrap {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.65rem;
 }
 
 .footer-copyright {

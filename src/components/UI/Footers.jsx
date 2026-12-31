@@ -2,21 +2,26 @@ import { memo, useEffect, useRef } from 'react';
 import { NavLink } from 'react-router-dom';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
-import { IoCallSharp } from 'react-icons/io5';
-import { MdPlace } from 'react-icons/md';
-import { TbMailPlus } from 'react-icons/tb';
-import { HiOutlineArrowUp, HiOutlineArrowUpRight } from 'react-icons/hi2';
+import {
+  IconArrowUp,
+  IconArrowUpRight,
+  IconLocation,
+  IconMail,
+  IconPhone,
+} from './AtlasIcons';
+import { BrandMark } from './BrandLogo';
 import footerContent from '../../api/footer.json';
-import sunriseLimbImg from '../../assets/images/nav_sunrise_limb_1798643863693.jpg';
 import { ORBIT_EASE, prefersReducedMotion } from '../../utils/orbitalMotion';
 import './styles/Footers.css';
 
 gsap.registerPlugin(ScrollTrigger);
 
+const SUNRISE_LIMB_IMG = '/images/sunrise-limb.webp';
+
 const iconMap = {
-  IoCallSharp: <IoCallSharp aria-hidden="true" />,
-  MdPlace: <MdPlace aria-hidden="true" />,
-  TbMailPlus: <TbMailPlus aria-hidden="true" />,
+  IoCallSharp: <IconPhone size={16} />,
+  MdPlace: <IconLocation size={16} />,
+  TbMailPlus: <IconMail size={16} />,
 };
 
 const Footers = memo(() => {
@@ -74,10 +79,11 @@ const Footers = memo(() => {
       {/* Subtle orbital sunrise limb atmospheric backdrop */}
       <div className="footer-atmosphere" aria-hidden="true">
         <img
-          src={sunriseLimbImg}
+          src={SUNRISE_LIMB_IMG}
           alt=""
           className="footer-limb-img"
           loading="lazy"
+          decoding="async"
         />
         <div className="footer-limb-scrim" />
       </div>
@@ -93,14 +99,14 @@ const Footers = memo(() => {
           className="footer-orbit-arc"
           d="M -120 620 A 840 420 0 0 1 1560 620"
           fill="none"
-          stroke="rgba(240,236,227,0.12)"
+          stroke="rgba(168,180,190,0.16)"
           strokeWidth="1"
         />
         <path
           className="footer-orbit-arc"
           d="M 40 640 A 680 340 0 0 1 1400 640"
           fill="none"
-          stroke="rgba(216,155,102,0.22)"
+          stroke="rgba(195,166,106,0.28)"
           strokeWidth="1"
         />
       </svg>
@@ -121,7 +127,7 @@ const Footers = memo(() => {
             <div className="footer-cta-row footer-reveal">
               <NavLink to="/country" className="btn-primary">
                 <span>Open Country Atlas</span>
-                <HiOutlineArrowUpRight aria-hidden="true" />
+                <IconArrowUpRight size={16} />
               </NavLink>
               <button
                 type="button"
@@ -132,7 +138,7 @@ const Footers = memo(() => {
                 <svg className="orbit-ring-svg" viewBox="0 0 56 56" aria-hidden="true">
                   <circle cx="28" cy="28" r="26" />
                 </svg>
-                <HiOutlineArrowUp size={17} aria-hidden="true" />
+                <IconArrowUp size={17} />
               </button>
             </div>
           </div>
@@ -157,18 +163,21 @@ const Footers = memo(() => {
 
         {/* Bottom Legal & Navigation Strip */}
         <div className="footer-bottom">
-          <p className="footer-copyright">
-            Copyright &copy; 2025, All Rights Reserved
-            <span className="meta-sep" aria-hidden="true">·</span>
-            <a
-              href="https://github.com/MUmair-Ali"
-              target="_blank"
-              rel="noreferrer"
-              className="footer-author"
-            >
-              M.Umair Ali
-            </a>
-          </p>
+          <div className="footer-legal-wrap">
+            <BrandMark size={20} />
+            <p className="footer-copyright">
+              Copyright &copy; 2025, All Rights Reserved
+              <span className="meta-sep" aria-hidden="true">·</span>
+              <a
+                href="https://github.com/MUmair-Ali"
+                target="_blank"
+                rel="noreferrer"
+                className="footer-author"
+              >
+                M.Umair Ali
+              </a>
+            </p>
+          </div>
 
           <nav className="footer-links" aria-label="Footer navigation">
             <NavLink to="/">Home</NavLink>

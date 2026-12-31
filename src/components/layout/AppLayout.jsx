@@ -5,6 +5,7 @@ import Headers from '../UI/Headers';
 import Footers from '../UI/Footers';
 import OrbitalPreloader from '../UI/OrbitalPreloader';
 import OrbitalFlightHUD from '../UI/OrbitalFlightHUD';
+import ErrorBoundary from '../UI/ErrorBoundary';
 import { Globe3D } from '../ui/3d-globe';
 import { GlobeStageContext } from '../../context/GlobeStageContext';
 import { FEATURED_CHAPTERS } from '../../data/featuredCoords';
@@ -130,9 +131,9 @@ function getRouteBearing(pathname) {
 const GLOBE_CONFIG = {
   radius: 2,
   showAtmosphere: true,
-  atmosphereColor: '#72b7ff',
-  terminatorColor: '#ff9b54',
-  atmosphereIntensity: 0.82,
+  atmosphereColor: '#83B8C5',
+  terminatorColor: '#C3A66A',
+  atmosphereIntensity: 0.78,
   bumpScale: 1.75,
   autoRotateSpeed: 0.28,
   ambientIntensity: 0.42,
@@ -375,7 +376,14 @@ const AppLayout = memo(() => {
 
     setFlightIndex(-1);
     setCustomFlight(null);
-    setBearing(getRouteBearing(pathname));
+    const nextBearing = getRouteBearing(pathname);
+    setBearing(nextBearing);
+    if (typeof document !== 'undefined') {
+      document.title =
+        pathname === '/'
+          ? 'OrbitAtlas — Interactive 3D World Atlas'
+          : `${nextBearing.label} — OrbitAtlas`;
+    }
     window.scrollTo({ top: 0, left: 0, behavior: 'auto' });
 
     if (introComplete) {
@@ -452,6 +460,10 @@ const AppLayout = memo(() => {
         data-intro={introComplete ? 'done' : 'active'}
         data-flight={activeFlightChapter ? 'active' : 'idle'}
       >
+        <a href="#main-content" className="skip-link">
+          Skip to main content
+        </a>
+
         {/* Single persistent 3D Earth shared by loading screen, hero, flights, and routes */}
         <div className="persistent-globe-layer" aria-hidden={routeKey !== 'home'}>
           <Globe3D
@@ -478,11 +490,15 @@ const AppLayout = memo(() => {
         </div>
 
         <main
+          id="main-content"
+          tabIndex={-1}
           ref={mainRef}
           className={`app-main ${introComplete ? 'is-visible' : 'is-pending'}`}
           key={pathname}
         >
-          <Outlet />
+          <ErrorBoundary>
+            <Outlet />
+          </ErrorBoundary>
         </main>
 
         {/* Minimal cinematic orbital flight destination card */}

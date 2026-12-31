@@ -1,10 +1,10 @@
 import { memo, useCallback, useEffect, useMemo, useState } from 'react';
 import { NavLink, useSearchParams } from 'react-router-dom';
 import {
-  HiOutlineArrowPath,
-  HiOutlineArrowRight,
-  HiOutlineGlobeAlt,
-} from 'react-icons/hi2';
+  IconArrowRight,
+  IconOrbitFlight,
+  IconRefresh,
+} from '../components/UI/AtlasIcons';
 import { getCountries } from '../api/postApi';
 import { useGlobeStage } from '../context/GlobeStageContext';
 import CountryCard from '../components/UI/CountryCard';
@@ -178,9 +178,9 @@ const Country = memo(() => {
               onClick={() => fetchCountries({ forceRefresh: true })}
               disabled={refreshing}
             >
-              <HiOutlineArrowPath
+              <IconRefresh
+                size={15}
                 className={refreshing ? 'spin-slow' : ''}
-                aria-hidden="true"
               />
               {refreshing ? 'Retrying...' : 'Retry Live Data'}
             </button>
@@ -197,6 +197,7 @@ const Country = memo(() => {
                     src={featuredCountry.flags.svg || featuredCountry.flags.png}
                     alt={`Flag of ${featuredCountry.name?.common}`}
                     className="dispatch-flag-img"
+                    decoding="async"
                     referrerPolicy="no-referrer"
                   />
                 ) : (
@@ -263,14 +264,14 @@ const Country = memo(() => {
                   className="btn-primary"
                 >
                   <span>Inspect Dossier</span>
-                  <HiOutlineArrowRight aria-hidden="true" />
+                  <IconArrowRight size={16} />
                 </NavLink>
                 <button
                   type="button"
                   className="btn-ghost"
                   onClick={() => flyToCountry(featuredCountry)}
                 >
-                  <HiOutlineGlobeAlt aria-hidden="true" />
+                  <IconOrbitFlight size={16} />
                   <span>Fly in 3D Orbit</span>
                 </button>
               </div>
@@ -391,7 +392,7 @@ const Country = memo(() => {
               <span>
                 Show More Nations ({displayedCountries.length - visibleCount} remaining)
               </span>
-              <HiOutlineArrowRight aria-hidden="true" />
+              <IconArrowRight size={15} />
             </button>
           </div>
         )}

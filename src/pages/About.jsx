@@ -1,6 +1,6 @@
 import { memo, useCallback } from 'react';
 import { NavLink } from 'react-router-dom';
-import { HiOutlineArrowRight } from 'react-icons/hi2';
+import { IconArrowRight } from '../components/UI/AtlasIcons';
 import { useGlobeStage } from '../context/GlobeStageContext';
 import { ALL_FACTS, COUNTRY_COORDS, formatPopulation } from '../data/featuredCoords';
 import './styles/About.css';
@@ -87,7 +87,7 @@ const About = memo(() => {
                   {isWorld ? (
                     <NavLink to="/country" className="btn-text-link">
                       <span>Browse All</span>
-                      <HiOutlineArrowRight aria-hidden="true" />
+                      <IconArrowRight size={15} />
                     </NavLink>
                   ) : (
                     <NavLink
@@ -95,7 +95,7 @@ const About = memo(() => {
                       className="btn-text-link"
                     >
                       <span>Dossier</span>
-                      <HiOutlineArrowRight aria-hidden="true" />
+                      <IconArrowRight size={15} />
                     </NavLink>
                   )}
                 </div>
