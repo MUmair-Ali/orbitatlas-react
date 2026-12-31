@@ -1,5 +1,10 @@
 import { memo } from 'react';
-import { HiOutlineMagnifyingGlass, HiOutlineXMark } from 'react-icons/hi2';
+import {
+  HiOutlineBars3,
+  HiOutlineMagnifyingGlass,
+  HiOutlineSquares2X2,
+  HiOutlineXMark,
+} from 'react-icons/hi2';
 import AtlasSelect from './AtlasSelect';
 import './styles/SearchFilter.css';
 
@@ -10,10 +15,21 @@ const SORT_OPTIONS = [
   { value: 'name-desc', label: 'Name: Z to A' },
   { value: 'pop-desc', label: 'Population: High to Low' },
   { value: 'pop-asc', label: 'Population: Low to High' },
+  { value: 'area-desc', label: 'Area: Largest First' },
 ];
 
 const SearchFilter = memo(
-  ({ search, setSearch, filter, setFilter, sortBy, setSortBy, totalCount }) => {
+  ({
+    search,
+    setSearch,
+    filter,
+    setFilter,
+    sortBy,
+    setSortBy,
+    viewMode,
+    setViewMode,
+    totalCount,
+  }) => {
     return (
       <section className="filter-bar" aria-label="Search and filter countries">
         <div className="filter-top-row">
@@ -22,7 +38,7 @@ const SearchFilter = memo(
             <input
               type="text"
               className="search-input"
-              placeholder="Search countries or capitals..."
+              placeholder="Search nation, capital, or ISO code..."
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               aria-label="Search countries or capitals"
@@ -39,12 +55,35 @@ const SearchFilter = memo(
             )}
           </div>
 
-          <AtlasSelect
-            label="Sort"
-            value={sortBy}
-            options={SORT_OPTIONS}
-            onChange={setSortBy}
-          />
+          <div className="filter-controls-right">
+            <AtlasSelect
+              label="Sort"
+              value={sortBy}
+              options={SORT_OPTIONS}
+              onChange={setSortBy}
+            />
+
+            <div className="view-toggle" role="group" aria-label="Directory layout">
+              <button
+                type="button"
+                className={`view-toggle-btn condensed ${viewMode === 'index' ? 'is-active' : ''}`}
+                aria-pressed={viewMode === 'index'}
+                onClick={() => setViewMode('index')}
+              >
+                <HiOutlineBars3 size={14} aria-hidden="true" />
+                <span>Index</span>
+              </button>
+              <button
+                type="button"
+                className={`view-toggle-btn condensed ${viewMode === 'atlas' ? 'is-active' : ''}`}
+                aria-pressed={viewMode === 'atlas'}
+                onClick={() => setViewMode('atlas')}
+              >
+                <HiOutlineSquares2X2 size={14} aria-hidden="true" />
+                <span>Atlas</span>
+              </button>
+            </div>
+          </div>
         </div>
 
         <div className="filter-bottom-row">
@@ -55,7 +94,7 @@ const SearchFilter = memo(
                 <button
                   key={region}
                   type="button"
-                  className={`region-tab ${isActive ? 'is-active' : ''}`}
+                  className={`region-tab condensed ${isActive ? 'is-active' : ''}`}
                   aria-pressed={isActive}
                   onClick={() => setFilter(region)}
                 >

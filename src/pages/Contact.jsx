@@ -56,10 +56,12 @@ const Contact = memo(() => {
       <div className="container contact-layout">
         <div className="contact-info-col">
           <p className="chapter-kicker">Direct Correspondence</p>
-          <h1 className="contact-title">Contact Us</h1>
+          <h1 className="contact-title">
+            Write to the <em>atlas</em>.
+          </h1>
           <p className="contact-lead">
-            Have a question about OrbitAtlas, spotted a geographic detail worth
-            updating, or want to collaborate? Send a note below.
+            Have a question about OrbitAtlas, spotted a geographic record worth
+            refining, or want to collaborate? Send a dispatch below.
           </p>
 
           <div className="contact-channels">
@@ -67,8 +69,8 @@ const Contact = memo(() => {
               <div className="contact-channel-row" key={title}>
                 <span className="contact-channel-icon">{iconMap[icon]}</span>
                 <div>
-                  <p className="contact-channel-label">{title}</p>
-                  <p className="contact-channel-value">{value}</p>
+                  <p className="contact-channel-label condensed">{title}</p>
+                  <p className="contact-channel-value mono">{value}</p>
                 </div>
               </div>
             ))}
@@ -79,9 +81,9 @@ const Contact = memo(() => {
           {submitted ? (
             <div className="contact-receipt" role="status" aria-live="polite">
               <HiOutlineCheckCircle className="receipt-icon" aria-hidden="true" />
-              <h2 className="receipt-title">Message received</h2>
+              <h2 className="receipt-title">Dispatch received</h2>
               <p className="receipt-copy">
-                Thank you, {submitted.name}. Your note has been recorded for{' '}
+                Thank you, {submitted.name}. Your note has been logged for{' '}
                 <span className="mono">{submitted.email}</span>.
               </p>
               <button
@@ -89,13 +91,13 @@ const Contact = memo(() => {
                 className="btn-ghost"
                 onClick={() => setSubmitted(null)}
               >
-                Send Another Message
+                Send Another Dispatch
               </button>
             </div>
           ) : (
             <form className="contact-form" onSubmit={handleFormSubmit} noValidate>
               <div className="form-group">
-                <label htmlFor="contact-name" className="form-label">
+                <label htmlFor="contact-name" className="form-label condensed">
                   Name
                 </label>
                 <input
@@ -118,7 +120,7 @@ const Contact = memo(() => {
               </div>
 
               <div className="form-group">
-                <label htmlFor="contact-email" className="form-label">
+                <label htmlFor="contact-email" className="form-label condensed">
                   Email
                 </label>
                 <input
@@ -141,18 +143,18 @@ const Contact = memo(() => {
               </div>
 
               <div className="form-group">
-                <label htmlFor="contact-message" className="form-label">
+                <label htmlFor="contact-message" className="form-label condensed">
                   Message
                 </label>
                 <textarea
                   id="contact-message"
                   className={`form-textarea ${errors.message ? 'has-error' : ''}`}
                   name="message"
-                  rows={6}
+                  rows={5}
                   required
                   aria-invalid={Boolean(errors.message)}
                   aria-describedby={errors.message ? 'err-message' : undefined}
-                  placeholder="Enter your message"
+                  placeholder="Write your note..."
                   value={formState.message}
                   onChange={handleChange}
                 />
@@ -163,10 +165,12 @@ const Contact = memo(() => {
                 )}
               </div>
 
-              <button type="submit" className="btn-primary contact-submit-btn">
-                Send Message
-                <HiOutlineArrowRight aria-hidden="true" />
-              </button>
+              <div className="contact-submit-row">
+                <button type="submit" className="btn-primary">
+                  <span>Send Dispatch</span>
+                  <HiOutlineArrowRight aria-hidden="true" />
+                </button>
+              </div>
             </form>
           )}
         </div>

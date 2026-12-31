@@ -12,7 +12,7 @@ import './CountryDetails.css';
 
 const CountryDetails = memo(() => {
   const { id } = useParams();
-  const { flyToCountry } = useGlobeStage();
+  const { flyToCountry, setBearing } = useGlobeStage();
   const [country, setCountry] = useState(null);
   const [dataSource, setDataSource] = useState('live');
   const [loading, setLoading] = useState(true);
@@ -35,6 +35,15 @@ const CountryDetails = memo(() => {
           setCountry(item);
           setImgSrc(item.flags?.svg || item.flags?.png || '');
           setDataSource(res.source || 'live');
+
+          const coordText =
+            Array.isArray(item.latlng) && item.latlng.length === 2
+              ? `${Math.abs(item.latlng[0]).toFixed(2)}° ${item.latlng[0] >= 0 ? 'N' : 'S'} · ${Math.abs(item.latlng[1]).toFixed(2)}° ${item.latlng[1] >= 0 ? 'E' : 'W'}`
+              : 'Dossier View';
+          setBearing({
+            label: item.name?.common || decodeURIComponent(id),
+            coords: coordText,
+          });
         } else {
           setError('Country profile could not be found.');
         }
@@ -45,7 +54,7 @@ const CountryDetails = memo(() => {
         setRefreshing(false);
       }
     },
-    [id],
+    [id, setBearing],
   );
 
   useEffect(() => {
@@ -57,7 +66,7 @@ const CountryDetails = memo(() => {
       <section className="details-page">
         <div className="container">
           <div className="atlas-inline-loading" role="status">
-            Loading {decodeURIComponent(id || 'country')}...
+            Loading dossier · {decodeURIComponent(id || 'country')}...
           </div>
         </div>
       </section>
@@ -68,7 +77,7 @@ const CountryDetails = memo(() => {
     return (
       <section className="details-page">
         <div className="container details-error-state">
-          <p className="chapter-kicker">Country Profile</p>
+          <p className="chapter-kicker">Country Dossier</p>
           <h1 className="details-error-title">{error || 'Profile unavailable'}</h1>
           <div className="details-error-actions">
             <NavLink to="/country" className="btn-primary">
@@ -123,18 +132,29 @@ const CountryDetails = memo(() => {
       ? `${Math.abs(country.latlng[0]).toFixed(2)}° ${country.latlng[0] >= 0 ? 'N' : 'S'}, ${Math.abs(country.latlng[1]).toFixed(2)}° ${country.latlng[1] >= 0 ? 'E' : 'W'}`
       : '—';
 
-  const isoCodes = [country.alpha2Code, country.alpha3Code, country.numericCode]
-    .filter(Boolean)
-    .join(' · ') || '—';
+  const isoCodes =
+    [country.alpha2Code, country.alpha3Code, country.numericCode]
+      .filter(Boolean)
+      .join(' · ') || '—';
 
-  const specs = [
-    { label: 'Official Name', value: country.name?.official || '—' },
-    { label: 'Native Name', value: country.nativeName || '—' },
+  const geoSpecs = [
+    { label: 'Region', value: country.region || '—' },
+    { label: 'Subregion', value: country.subregion || '—' },
+    { label: 'Capital', value: country.capital?.join(', ') || '—' },
+    { label: 'Coordinates', value: coordText, mono: true },
     {
       label: 'Population',
       value:
         typeof country.population === 'number'
           ? country.population.toLocaleString('en-US')
+          : '—',
+      mono: true,
+    },
+    {
+      label: 'Area',
+      value:
+        typeof country.area === 'number'
+          ? `${country.area.toLocaleString('en-US')} km²`
           : '—',
       mono: true,
     },
@@ -147,20 +167,25 @@ const CountryDetails = memo(() => {
       mono: true,
     },
     {
-      label: 'Area',
+      label: 'Timezones',
       value:
-        typeof country.area === 'number'
-          ? `${country.area.toLocaleString('en-US')} km²`
+        country.timezones?.length > 0
+          ? country.timezones.slice(0, 8).join(', ') +
+            (country.timezones.length > 8
+              ? ` (+${country.timezones.length - 8} more)`
+              : '')
           : '—',
       mono: true,
     },
-    { label: 'Region', value: country.region || '—' },
-    { label: 'Subregion', value: country.subregion || '—' },
-    { label: 'Capital', value: country.capital?.join(', ') || '—' },
-    { label: 'Coordinates', value: coordText, mono: true },
+  ];
+
+  const identitySpecs = [
+    { label: 'Official Name', value: country.name?.official || '—' },
+    { label: 'Native Name', value: country.nativeName || '—' },
     { label: 'Languages', value: languages },
     { label: 'Currencies', value: currencies },
     { label: 'Demonym', value: country.demonym || '—' },
+    { label: 'ISO Codes', value: isoCodes, mono: true },
     {
       label: 'Calling Codes',
       value: country.callingCodes?.join(', ') || '—',
@@ -171,7 +196,6 @@ const CountryDetails = memo(() => {
       value: country.tld?.join(', ') || '—',
       mono: true,
     },
-    { label: 'ISO Codes', value: isoCodes, mono: true },
     {
       label: 'Independent',
       value:
@@ -192,17 +216,6 @@ const CountryDetails = memo(() => {
         country.regionalBlocs?.length > 0
           ? country.regionalBlocs.join(', ')
           : '—',
-    },
-    {
-      label: 'Timezones',
-      value:
-        country.timezones?.length > 0
-          ? country.timezones.slice(0, 8).join(', ') +
-            (country.timezones.length > 8
-              ? ` (+${country.timezones.length - 8} more)`
-              : '')
-          : '—',
-      mono: true,
     },
     {
       label: 'Alt Spellings',
@@ -249,8 +262,8 @@ const CountryDetails = memo(() => {
         )}
 
         <div className="details-layout">
-          <div className="details-flag-column">
-            <figure>
+          <aside className="details-flag-column">
+            <figure className="details-plate-figure">
               <div className="details-flag-stage">
                 {imgSrc && !imgFailed ? (
                   <img
@@ -268,8 +281,12 @@ const CountryDetails = memo(() => {
                     </span>
                   </div>
                 )}
+                <span className="details-corner tl" aria-hidden="true" />
+                <span className="details-corner tr" aria-hidden="true" />
+                <span className="details-corner bl" aria-hidden="true" />
+                <span className="details-corner br" aria-hidden="true" />
               </div>
-              <figcaption className="details-flag-caption">
+              <figcaption className="details-flag-caption mono">
                 2D National Flag · {country.name?.common}
                 {country.alpha2Code ? ` (${country.alpha2Code})` : ''}
               </figcaption>
@@ -308,7 +325,7 @@ const CountryDetails = memo(() => {
                 </a>
               )}
             </div>
-          </div>
+          </aside>
 
           <div className="details-content-column">
             <p className="chapter-kicker">
@@ -327,21 +344,40 @@ const CountryDetails = memo(() => {
               <p className="details-curated-fact">{country._curatedFact}</p>
             )}
 
-            <dl className="details-spec-ledger">
-              {specs.map(({ label, value, mono }) => (
-                <div className="spec-row" key={label}>
-                  <dt className="spec-label">{label}</dt>
-                  <dd className={`spec-value ${mono ? 'mono' : ''}`}>{value}</dd>
-                </div>
-              ))}
-            </dl>
+            <div className="details-group">
+              <h2 className="details-group-heading condensed">
+                Geography &amp; Demographics
+              </h2>
+              <dl className="details-spec-ledger">
+                {geoSpecs.map(({ label, value, mono }) => (
+                  <div className="spec-row" key={label}>
+                    <dt className="spec-label condensed">{label}</dt>
+                    <dd className={`spec-value ${mono ? 'mono' : ''}`}>{value}</dd>
+                  </div>
+                ))}
+              </dl>
+            </div>
+
+            <div className="details-group">
+              <h2 className="details-group-heading condensed">
+                Identity, Economy &amp; Codes
+              </h2>
+              <dl className="details-spec-ledger">
+                {identitySpecs.map(({ label, value, mono }) => (
+                  <div className="spec-row" key={label}>
+                    <dt className="spec-label condensed">{label}</dt>
+                    <dd className={`spec-value ${mono ? 'mono' : ''}`}>{value}</dd>
+                  </div>
+                ))}
+              </dl>
+            </div>
 
             {Array.isArray(country.borderCountries) &&
               country.borderCountries.length > 0 && (
-                <div className="details-borders">
-                  <p className="spec-label">
+                <div className="details-group">
+                  <h2 className="details-group-heading condensed">
                     Bordering Nations ({country.borderCountries.length})
-                  </p>
+                  </h2>
                   <div className="border-cards-grid">
                     {country.borderCountries.map((neighbor) => (
                       <NavLink

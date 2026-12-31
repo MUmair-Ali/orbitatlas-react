@@ -101,6 +101,32 @@ function getRouteKey(pathname) {
   return 'default';
 }
 
+function getRouteBearing(pathname) {
+  if (pathname === '/') {
+    return { label: 'Orbit Overview', coords: '00.00° N · 00.00° E' };
+  }
+  if (pathname.startsWith('/about')) {
+    return { label: 'Curated Almanac', coords: '20.00° N · 12.00° E' };
+  }
+  if (pathname === '/country') {
+    return { label: 'Country Atlas', coords: '250 Nations' };
+  }
+  if (pathname.startsWith('/country/')) {
+    const raw = pathname.replace('/country/', '').split('/')[0];
+    let decoded = 'Nation Profile';
+    try {
+      decoded = decodeURIComponent(raw);
+    } catch {
+      decoded = raw;
+    }
+    return { label: decoded, coords: 'Dossier View' };
+  }
+  if (pathname.startsWith('/contact')) {
+    return { label: 'Correspondence', coords: '24.86° N · 67.00° E' };
+  }
+  return { label: 'OrbitAtlas', coords: '00.00° N · 00.00° E' };
+}
+
 const GLOBE_CONFIG = {
   radius: 2,
   showAtmosphere: true,
@@ -136,6 +162,15 @@ const AppLayout = memo(() => {
   const [markers, setMarkers] = useState(DEFAULT_MARKERS);
   const [flightIndex, setFlightIndex] = useState(-1);
   const [customFlight, setCustomFlight] = useState(null);
+  const [bearing, setBearingState] = useState(() => getRouteBearing(pathname));
+
+  const setBearing = useCallback((next) => {
+    if (!next) return;
+    setBearingState((prev) => {
+      if (prev.label === next.label && prev.coords === next.coords) return prev;
+      return next;
+    });
+  }, []);
 
   // Start centered & slightly zoomed for the seamless 3D Earth loading screen
   const globeStateRef = useRef({
@@ -203,6 +238,10 @@ const AppLayout = memo(() => {
     flightSeqRef.current += 1;
     setCustomFlight(null);
     setFlightIndex(safeIdx);
+    setBearing({
+      label: chapter.countryName,
+      coords: chapter.coordLabel,
+    });
     Object.assign(globeStateRef.current, {
       focusLat: chapter.lat,
       focusLng: chapter.lng,
@@ -215,7 +254,7 @@ const AppLayout = memo(() => {
         label: chapter.countryName,
       },
     });
-  }, []);
+  }, [setBearing]);
 
   // Fly to any country (from CountryDetails) using its live coordinates & 2D flag
   const flyToCountry = useCallback(
@@ -248,12 +287,14 @@ const AppLayout = memo(() => {
             },
           ];
         });
+        const coordLabel = `${Math.abs(lat).toFixed(2)}° ${lat >= 0 ? 'N' : 'S'}, ${Math.abs(lng).toFixed(2)}° ${lng >= 0 ? 'E' : 'W'}`;
         setFlightIndex(0);
+        setBearing({ label: name, coords: coordLabel });
         setCustomFlight({
           countryName: name,
           capital: countryObj.capital?.[0] || '—',
           population: countryObj.population,
-          coordLabel: `${Math.abs(lat).toFixed(2)}° ${lat >= 0 ? 'N' : 'S'}, ${Math.abs(lng).toFixed(2)}° ${lng >= 0 ? 'E' : 'W'}`,
+          coordLabel,
           interestingFact:
             countryObj._curatedFact ||
             `${countryObj.name?.official || name} is located in ${countryObj.subregion || countryObj.region || 'the globe'}.`,
@@ -280,7 +321,7 @@ const AppLayout = memo(() => {
         trigger();
       }
     },
-    [pathname, navigate, flyToChapterIndex],
+    [pathname, navigate, flyToChapterIndex, setBearing],
   );
 
   const startOrbitalFlight = useCallback(
@@ -303,8 +344,9 @@ const AppLayout = memo(() => {
     setFlightIndex(-1);
     setCustomFlight(null);
     setMarkers(DEFAULT_MARKERS);
+    setBearing(getRouteBearing(pathname));
     applyRoutePose(pathname, { pulse: false });
-  }, [applyRoutePose, pathname]);
+  }, [applyRoutePose, pathname, setBearing]);
 
   const handlePrevFlight = useCallback(() => {
     flyToChapterIndex(flightIndex - 1);
@@ -333,6 +375,7 @@ const AppLayout = memo(() => {
 
     setFlightIndex(-1);
     setCustomFlight(null);
+    setBearing(getRouteBearing(pathname));
     window.scrollTo({ top: 0, left: 0, behavior: 'auto' });
 
     if (introComplete) {
@@ -365,7 +408,7 @@ const AppLayout = memo(() => {
     }, mainRef);
 
     return () => ctx.revert();
-  }, [pathname, introComplete, applyRoutePose]);
+  }, [pathname, introComplete, applyRoutePose, setBearing]);
 
   const activeFlightChapter =
     customFlight || (flightIndex >= 0 ? FEATURED_CHAPTERS[flightIndex] : null);
@@ -382,6 +425,8 @@ const AppLayout = memo(() => {
       flyToCountry,
       exitFlight,
       isFlightActive: Boolean(activeFlightChapter),
+      bearing,
+      setBearing,
     }),
     [
       setGlobePose,
@@ -392,6 +437,8 @@ const AppLayout = memo(() => {
       flyToCountry,
       exitFlight,
       activeFlightChapter,
+      bearing,
+      setBearing,
     ],
   );
 

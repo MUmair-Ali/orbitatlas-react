@@ -2,37 +2,50 @@
   min-height: 100vh;
   display: flex;
   align-items: center;
-  justify-content: center;
-  padding: 6rem 1.5rem;
-  background: radial-gradient(
-    circle at 50% 42%,
-    rgba(0, 96, 254, 0.1) 0%,
-    rgba(7, 8, 11, 0) 60%
-  );
+  padding-top: var(--header-height);
+  padding-bottom: 4rem;
 }
 
 .error-inner {
+  max-width: 680px;
   display: flex;
   flex-direction: column;
-  align-items: center;
-  text-align: center;
+  align-items: flex-start;
   gap: 1.25rem;
-  max-width: 560px;
 }
 
 .error-code {
-  font-size: 0.9rem;
-  color: var(--accent-sky);
-  letter-spacing: 0.12em;
+  font-size: 0.78rem;
+  letter-spacing: 0.16em;
+  color: var(--accent-horizon);
 }
 
 .error-title {
-  font-size: clamp(2.5rem, 6vw, 4.25rem);
-  font-weight: 700;
+  font-family: var(--font-serif);
+  font-size: clamp(3.1rem, 7vw, 5.4rem);
+  line-height: 0.94;
+}
+
+.error-title em {
+  font-style: italic;
+  color: var(--surface-ivory);
 }
 
 .error-detail {
-  font-size: 1.05rem;
+  font-size: 1.04rem;
+  line-height: 1.65;
   color: var(--text-secondary);
-  margin-bottom: 0.75rem;
+  max-width: 48ch;
+}
+
+.error-actions {
+  display: flex;
+  align-items: center;
+  gap: 1.15rem;
+  margin-top: 0.75rem;
+}
+
+.error-orbit-btn {
+  width: 52px;
+  height: 52px;
 }

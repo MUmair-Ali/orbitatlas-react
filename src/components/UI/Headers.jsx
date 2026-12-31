@@ -2,63 +2,123 @@ import { memo, useCallback, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { NavLink, useLocation } from 'react-router-dom';
 import gsap from 'gsap';
-import { HiOutlineArrowRight, HiOutlineXMark } from 'react-icons/hi2';
+import { HiOutlineArrowUpRight, HiOutlineXMark } from 'react-icons/hi2';
 import { useGlobeStage } from '../../context/GlobeStageContext';
+import {
+  ORBIT_EASE,
+  attachMagneticHandlers,
+  getOriginClipMetrics,
+  prefersReducedMotion,
+} from '../../utils/orbitalMotion';
 import footerContent from '../../api/footer.json';
 import orbitHorizonImg from '../../assets/images/nav_orbit_horizon_1798643864566.jpg';
 import sunriseLimbImg from '../../assets/images/nav_sunrise_limb_1798643863693.jpg';
+import atlasTopoImg from '../../assets/images/nav_atlas_topo_1798726933805.jpg';
 import './styles/Headers.css';
 
 const MENU_LINKS = [
-  { key: 'home', label: 'Home', to: '/' },
-  { key: 'flight', label: 'Orbital Flight', action: 'flight' },
-  { key: 'about', label: 'World Facts', to: '/about' },
-  { key: 'country', label: 'Country Atlas', to: '/country' },
-  { key: 'contact', label: 'Contact', to: '/contact' },
+  {
+    key: 'home',
+    index: '01',
+    label: 'Home',
+    to: '/',
+    meta: 'Orbital Narrative',
+    coords: '00.00° N · 00.00° E',
+    caption: 'Begin above the living planet and trace seven curated destinations along the terminator.',
+    image: orbitHorizonImg,
+    imageAlt: 'Aerial satellite perspective of coastal emerald islands and cobalt ocean currents',
+  },
+  {
+    key: 'flight',
+    index: '02',
+    label: 'Orbital Flight',
+    action: 'flight',
+    meta: 'Interactive 3D Tour',
+    coords: '28.39° N · 84.12° E',
+    caption: 'Launch a curved great-circle camera flight across featured markers on the persistent 3D globe.',
+    image: sunriseLimbImg,
+    imageAlt: 'Warm sunrise terminator illuminating Earth atmosphere from low orbit',
+  },
+  {
+    key: 'about',
+    index: '03',
+    label: 'World Facts',
+    to: '/about',
+    meta: 'Curated Almanac',
+    coords: '20.00° N · 12.00° E',
+    caption: 'An editorial ledger of notable nations, capitals, populations, and planetary milestones.',
+    image: '/banner.png',
+    imageAlt: 'High-contrast globe rendering of planet Earth suspended in deep space',
+    isGlobePlate: true,
+  },
+  {
+    key: 'country',
+    index: '04',
+    label: 'Country Atlas',
+    to: '/country',
+    meta: 'Complete Directory',
+    coords: '250 Nations',
+    caption: 'Search, filter, and inspect every nation with official 2D flag plates and geographic dossiers.',
+    image: atlasTopoImg,
+    imageAlt: 'Satellite topography of snow-capped Himalayan ridges and glacial river basins',
+  },
+  {
+    key: 'contact',
+    index: '05',
+    label: 'Contact',
+    to: '/contact',
+    meta: 'Correspondence',
+    coords: '24.86° N · 67.00° E',
+    caption: 'Reach out with geographic corrections, atlas suggestions, or collaboration inquiries.',
+    image: sunriseLimbImg,
+    imageAlt: 'Orbital horizon glow sweeping over Earth cloud cover',
+  },
 ];
+
+function getInitialActiveKey(pathname) {
+  if (pathname.startsWith('/about')) return 'about';
+  if (pathname.startsWith('/country')) return 'country';
+  if (pathname.startsWith('/contact')) return 'contact';
+  return 'home';
+}
 
 const Headers = memo(() => {
   const [menuOpen, setMenuOpen] = useState(false);
+  const [portalMounted, setPortalMounted] = useState(false);
+  const [activePreviewKey, setActivePreviewKey] = useState('home');
   const [hoveredKey, setHoveredKey] = useState(null);
   const [scrolled, setScrolled] = useState(false);
   const [scrollProgress, setScrollProgress] = useState(0);
+
   const location = useLocation();
-  const { startOrbitalFlight } = useGlobeStage();
+  const { startOrbitalFlight, bearing } = useGlobeStage();
 
-  const overlayRef = useRef(null);
-  const panelRef = useRef(null);
+  const triggerRef = useRef(null);
+  const portalRef = useRef(null);
+  const apertureImgRef = useRef(null);
+  const timelineRef = useRef(null);
+  const isClosingRef = useRef(false);
 
-  const closeMenu = useCallback(() => {
-    setHoveredKey(null);
-    setMenuOpen(false);
-  }, []);
+  const magneticProps = attachMagneticHandlers(0.18);
 
-  const openMenu = useCallback(() => {
-    setMenuOpen(true);
-  }, []);
+  const activePreview =
+    MENU_LINKS.find((item) => item.key === (hoveredKey || activePreviewKey)) ||
+    MENU_LINKS[0];
 
-  // Close menu automatically when navigating
-  useEffect(() => {
-    setMenuOpen(false);
-    setHoveredKey(null);
-  }, [location.pathname]);
-
-  // Scroll-responsive header elevation & reading progress hairline
+  // Scroll-responsive header surface & progress hairline
   useEffect(() => {
     let rafId = 0;
     const updateScroll = () => {
       rafId = 0;
       const y = window.scrollY;
-      setScrolled(y > 40);
+      setScrolled(y > 32);
       const docHeight =
         document.documentElement.scrollHeight - window.innerHeight;
       setScrollProgress(docHeight > 0 ? Math.min(1, Math.max(0, y / docHeight)) : 0);
     };
-
     const onScroll = () => {
       if (!rafId) rafId = requestAnimationFrame(updateScroll);
     };
-
     updateScroll();
     window.addEventListener('scroll', onScroll, { passive: true });
     window.addEventListener('resize', onScroll, { passive: true });
@@ -69,7 +129,186 @@ const Headers = memo(() => {
     };
   }, [location.pathname]);
 
-  // Escape key dismissal
+  // Smooth origin-based closing morph back into recalculated trigger coordinates
+  const closeMenu = useCallback(
+    ({ immediate = false } = {}) => {
+      if (!portalMounted) return;
+
+      timelineRef.current?.kill();
+      setHoveredKey(null);
+      setMenuOpen(false);
+      document.body.style.overflow = '';
+
+      const portalEl = portalRef.current;
+      if (immediate || prefersReducedMotion() || !portalEl) {
+        isClosingRef.current = false;
+        setPortalMounted(false);
+        return;
+      }
+
+      isClosingRef.current = true;
+      const rect = triggerRef.current?.getBoundingClientRect();
+      const { cx, cy, startRadius } = getOriginClipMetrics(rect);
+
+      const tl = gsap.timeline({
+        onComplete: () => {
+          isClosingRef.current = false;
+          setPortalMounted(false);
+        },
+      });
+      timelineRef.current = tl;
+
+      tl.to(portalEl.querySelectorAll('.portal-reveal'), {
+        y: 12,
+        opacity: 0,
+        duration: 0.2,
+        stagger: { each: 0.02, from: 'end' },
+        ease: 'power2.in',
+      })
+        .to(
+          portalEl.querySelectorAll('.portal-arc'),
+          {
+            opacity: 0,
+            duration: 0.22,
+            ease: 'power2.in',
+          },
+          '<',
+        )
+        .to(
+          portalEl,
+          {
+            clipPath: `circle(${startRadius}px at ${cx}px ${cy}px)`,
+            duration: 0.58,
+            ease: ORBIT_EASE.portalClose,
+          },
+          '-=0.06',
+        )
+        .to(
+          portalEl,
+          {
+            opacity: 0,
+            duration: 0.14,
+            ease: 'power1.out',
+          },
+          '-=0.12',
+        );
+    },
+    [portalMounted],
+  );
+
+  const openMenu = useCallback(() => {
+    timelineRef.current?.kill();
+    isClosingRef.current = false;
+    setActivePreviewKey(getInitialActiveKey(location.pathname));
+    setHoveredKey(null);
+    setMenuOpen(true);
+    setPortalMounted(true);
+  }, [location.pathname]);
+
+  // Run origin-expanding morph right after the portal mounts into document.body
+  useEffect(() => {
+    if (!portalMounted || !menuOpen || isClosingRef.current) return;
+    const portalEl = portalRef.current;
+    if (!portalEl) return;
+
+    document.body.style.overflow = 'hidden';
+    timelineRef.current?.kill();
+
+    if (prefersReducedMotion()) {
+      gsap.set(portalEl, { clipPath: 'circle(150% at 95% 5%)', opacity: 1 });
+      gsap.set(portalEl.querySelectorAll('.portal-reveal'), { opacity: 1, y: 0 });
+      return;
+    }
+
+    const rect = triggerRef.current?.getBoundingClientRect();
+    const { cx, cy, startRadius, endRadius } = getOriginClipMetrics(rect);
+
+    const arcs = portalEl.querySelectorAll('.portal-arc');
+    arcs.forEach((arc) => {
+      if (typeof arc.getTotalLength === 'function') {
+        const len = arc.getTotalLength();
+        gsap.set(arc, { strokeDasharray: len, strokeDashoffset: len, opacity: 1 });
+      }
+    });
+
+    gsap.set(portalEl, {
+      clipPath: `circle(${startRadius}px at ${cx}px ${cy}px)`,
+      opacity: 1,
+    });
+    gsap.set(portalEl.querySelectorAll('.portal-reveal'), {
+      opacity: 0,
+      y: 24,
+    });
+    gsap.set(portalEl.querySelector('.portal-aperture-wrap'), {
+      clipPath: 'inset(14% 0% 14% 0%)',
+      opacity: 0,
+    });
+
+    const tl = gsap.timeline();
+    timelineRef.current = tl;
+
+    tl.to(portalEl, {
+      clipPath: `circle(${endRadius}px at ${cx}px ${cy}px)`,
+      duration: 0.7,
+      ease: ORBIT_EASE.portalOpen,
+    })
+      .to(
+        arcs,
+        {
+          strokeDashoffset: 0,
+          duration: 0.95,
+          stagger: 0.08,
+          ease: 'power3.out',
+        },
+        '-=0.45',
+      )
+      .to(
+        portalEl.querySelectorAll('.portal-reveal'),
+        {
+          opacity: 1,
+          y: 0,
+          duration: 0.52,
+          stagger: 0.055,
+          ease: ORBIT_EASE.glide,
+          clearProps: 'transform',
+        },
+        '-=0.72',
+      )
+      .to(
+        portalEl.querySelector('.portal-aperture-wrap'),
+        {
+          clipPath: 'inset(0% 0% 0% 0%)',
+          opacity: 1,
+          duration: 0.62,
+          ease: ORBIT_EASE.glide,
+        },
+        '-=0.58',
+      );
+
+    return () => {
+      timelineRef.current?.kill();
+    };
+  }, [portalMounted, menuOpen]);
+
+  // Subtle directional wipe & scale settle when hovering/focusing different destinations
+  useEffect(() => {
+    if (!portalMounted || !apertureImgRef.current || prefersReducedMotion()) return;
+    gsap.fromTo(
+      apertureImgRef.current,
+      { scale: 1.07, opacity: 0.72 },
+      { scale: 1, opacity: 1, duration: 0.48, ease: 'power3.out', overwrite: 'auto' },
+    );
+  }, [activePreview.key, portalMounted]);
+
+  // Ensure body scroll lock clears on unmount
+  useEffect(() => {
+    return () => {
+      document.body.style.overflow = '';
+      timelineRef.current?.kill();
+    };
+  }, []);
+
+  // Keyboard dismissal (Escape)
   useEffect(() => {
     if (!menuOpen) return;
     const onKeyDown = (e) => {
@@ -79,239 +318,223 @@ const Headers = memo(() => {
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [menuOpen, closeMenu]);
 
-  // Choreograph rounded sky-blue bento panel entrance cleanly with zero ref lock
+  // Close portal on route change safely
   useEffect(() => {
-    if (!menuOpen) {
-      document.body.style.overflow = '';
-      return;
+    if (menuOpen) {
+      closeMenu();
     }
-
-    document.body.style.overflow = 'hidden';
-
-    const prefersReduced =
-      typeof window !== 'undefined' &&
-      window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-
-    if (prefersReduced || !panelRef.current || !overlayRef.current) return;
-
-    const ctx = gsap.context(() => {
-      gsap.fromTo(
-        overlayRef.current,
-        { opacity: 0 },
-        { opacity: 1, duration: 0.24, ease: 'power2.out' },
-      );
-      gsap.fromTo(
-        panelRef.current,
-        { scale: 0.95, y: 12, opacity: 0 },
-        {
-          scale: 1,
-          y: 0,
-          opacity: 1,
-          duration: 0.42,
-          ease: 'power4.out',
-          clearProps: 'transform,opacity',
-        },
-      );
-      gsap.fromTo(
-        panelRef.current.querySelectorAll('.bento-anim'),
-        { y: 16, opacity: 0 },
-        {
-          y: 0,
-          opacity: 1,
-          duration: 0.42,
-          stagger: 0.04,
-          delay: 0.08,
-          ease: 'power3.out',
-          clearProps: 'transform,opacity',
-        },
-      );
-    }, overlayRef);
-
-    return () => {
-      ctx.revert();
-      document.body.style.overflow = '';
-    };
-  }, [menuOpen]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [location.pathname]);
 
   const handleLaunchFlight = useCallback(() => {
     closeMenu();
     window.setTimeout(() => {
       startOrbitalFlight();
-    }, 120);
+    }, 360);
   }, [closeMenu, startOrbitalFlight]);
 
-  const menuPortal =
-    menuOpen && typeof document !== 'undefined'
+  const portalElement =
+    portalMounted && typeof document !== 'undefined'
       ? createPortal(
           <div
-            ref={overlayRef}
-            className="bento-menu-backdrop"
+            ref={portalRef}
+            className="orbital-portal"
             role="dialog"
             aria-modal="true"
-            aria-label="Site navigation"
-            onClick={(e) => {
-              if (e.target === overlayRef.current) closeMenu();
-            }}
+            aria-label="OrbitAtlas Navigation"
           >
-            <div ref={panelRef} className="bento-menu-panel">
-              {/* Subtle bottom-right concentric orbital arc watermark */}
-              <svg
-                className="bento-orbital-watermark"
-                viewBox="0 0 360 360"
+            {/* Subtle concentric orbital trajectory lines */}
+            <svg
+              className="portal-orbits-svg"
+              viewBox="0 0 1440 900"
+              preserveAspectRatio="xMidYMid slice"
+              aria-hidden="true"
+            >
+              <circle
+                className="portal-arc"
+                cx="1040"
+                cy="450"
+                r="340"
                 fill="none"
-                aria-hidden="true"
-              >
-                {Array.from({ length: 18 }).map((_, i) => (
-                  <circle
-                    key={i}
-                    cx="210"
-                    cy="195"
-                    r={40 + i * 10}
-                    stroke="rgba(255,255,255,0.28)"
-                    strokeWidth="1"
-                  />
-                ))}
-              </svg>
+                stroke="rgba(240,236,227,0.08)"
+                strokeWidth="1"
+              />
+              <circle
+                className="portal-arc"
+                cx="1040"
+                cy="450"
+                r="490"
+                fill="none"
+                stroke="rgba(125,180,232,0.08)"
+                strokeWidth="1"
+              />
+              <ellipse
+                className="portal-arc"
+                cx="720"
+                cy="460"
+                rx="640"
+                ry="260"
+                transform="rotate(-12 720 460)"
+                fill="none"
+                stroke="rgba(216,155,102,0.12)"
+                strokeWidth="1"
+              />
+            </svg>
 
-              {/* Panel Header Bar (Brand inside left, circular X button top-right) */}
-              <div className="bento-panel-top">
-                <NavLink to="/" className="bento-brand" onClick={closeMenu}>
+            <div className="container portal-shell">
+              {/* Top Portal Bar */}
+              <div className="portal-header">
+                <NavLink
+                  to="/"
+                  className="portal-brand portal-reveal"
+                  onClick={() => closeMenu()}
+                >
                   <img
                     src="/globe.png"
                     alt=""
                     width="22"
                     height="22"
-                    className="bento-brand-mark"
+                    className="portal-brand-mark"
                   />
                   <span>OrbitAtlas</span>
                 </NavLink>
 
                 <button
                   type="button"
-                  className="bento-close-btn"
-                  onClick={closeMenu}
+                  className="btn-orbital-circle portal-close-btn portal-reveal"
+                  onClick={() => closeMenu()}
                   aria-label="Close navigation menu"
                 >
-                  <HiOutlineXMark size={20} />
+                  <svg className="orbit-ring-svg" viewBox="0 0 56 56" aria-hidden="true">
+                    <circle cx="28" cy="28" r="26" />
+                  </svg>
+                  <HiOutlineXMark size={19} aria-hidden="true" />
                 </button>
               </div>
 
-              {/* 3-Column Editorial Bento Grid */}
-              <div className="bento-grid">
-                {/* Column 1: Two stacked rounded visual cards */}
-                <div className="bento-col-left">
-                  <NavLink
-                    to="/country"
-                    className="bento-card bento-card-photo bento-anim"
-                    onClick={closeMenu}
-                  >
-                    <img
-                      src={orbitHorizonImg}
-                      alt="Aerial view of emerald coastline and cobalt ocean currents"
-                      className="bento-card-img"
-                    />
-                    <span className="bento-card-scrim" aria-hidden="true" />
-                    <span className="bento-card-pill">
-                      <span>Explore Atlas</span>
-                      <HiOutlineArrowRight size={13} aria-hidden="true" />
-                    </span>
-                  </NavLink>
-
-                  <NavLink
-                    to="/about"
-                    className="bento-card bento-card-light bento-anim"
-                    onClick={closeMenu}
-                  >
-                    <div className="bento-light-copy">
-                      <span className="bento-light-top">explore</span>
-                      <span className="bento-light-bottom">every nation</span>
-                    </div>
-                    <img
-                      src="/banner.png"
-                      alt="Planet Earth globe"
-                      className="bento-earth-cutout"
-                    />
-                  </NavLink>
-                </div>
-
-                {/* Column 2: One tall full-height orbital sunrise feature card */}
-                <button
-                  type="button"
-                  className="bento-card bento-card-tall bento-anim"
-                  onClick={handleLaunchFlight}
+              {/* Asymmetric Editorial Main Canvas */}
+              <div className="portal-grid">
+                {/* Left Column: Monumental Serif Navigation List */}
+                <nav
+                  className={`portal-nav ${hoveredKey ? 'has-hover' : ''}`}
+                  aria-label="Primary atlas routes"
+                  onMouseLeave={() => setHoveredKey(null)}
                 >
-                  <img
-                    src={sunriseLimbImg}
-                    alt="Sunrise glow along Earth's curved orbital horizon"
-                    className="bento-card-img"
-                  />
-                  <span className="bento-card-scrim is-tall" aria-hidden="true" />
-                  <span className="bento-card-pill">
-                    <span>Orbital Flight</span>
-                    <HiOutlineArrowRight size={13} aria-hidden="true" />
-                  </span>
-                </button>
+                  <p className="portal-section-label condensed portal-reveal">
+                    Charted Destinations
+                  </p>
 
-                {/* Column 3: Monumental serif navigation links with sibling hover dimming */}
-                <div className="bento-col-nav">
-                  <nav
-                    className={`bento-nav-list ${hoveredKey ? 'has-hover' : ''}`}
-                    aria-label="Primary menu"
-                    onMouseLeave={() => setHoveredKey(null)}
-                  >
-                    {MENU_LINKS.map((item) => {
-                      const isHovered = hoveredKey === item.key;
-                      if (item.action === 'flight') {
-                        return (
-                          <button
-                            key={item.key}
-                            type="button"
-                            className={`bento-nav-item bento-anim ${isHovered ? 'is-focused' : ''}`}
-                            onMouseEnter={() => setHoveredKey(item.key)}
-                            onFocus={() => setHoveredKey(item.key)}
-                            onClick={handleLaunchFlight}
-                          >
-                            {item.label}
-                          </button>
-                        );
-                      }
-                      return (
-                        <NavLink
-                          key={item.key}
-                          to={item.to}
-                          end={item.to === '/'}
-                          className={({ isActive }) =>
-                            `bento-nav-item bento-anim ${isActive ? 'is-current' : ''} ${isHovered ? 'is-focused' : ''}`
-                          }
-                          onMouseEnter={() => setHoveredKey(item.key)}
-                          onFocus={() => setHoveredKey(item.key)}
-                          onClick={closeMenu}
-                        >
-                          {item.label}
-                        </NavLink>
-                      );
-                    })}
-                  </nav>
-
-                  <div className="bento-meta bento-anim">
-                    <p className="bento-meta-heading mono">Connect</p>
-                    <div className="bento-meta-links">
-                      {footerContent.map(({ title, value }) => (
-                        <span key={title} className="bento-meta-item">
-                          {value}
+                  {MENU_LINKS.map((item) => {
+                    const isFocused = hoveredKey === item.key;
+                    const content = (
+                      <>
+                        <span className="portal-link-idx mono">{item.index}</span>
+                        <span className="portal-link-main">
+                          <span className="portal-link-label">{item.label}</span>
+                          <span className="portal-link-meta mono">
+                            {item.meta} · {item.coords}
+                          </span>
                         </span>
-                      ))}
-                      <a
-                        href="https://github.com/MUmair-Ali"
-                        target="_blank"
-                        rel="noreferrer"
-                        className="bento-meta-link"
+                        <HiOutlineArrowUpRight
+                          className="portal-link-arrow"
+                          aria-hidden="true"
+                        />
+                      </>
+                    );
+
+                    if (item.action === 'flight') {
+                      return (
+                        <button
+                          key={item.key}
+                          type="button"
+                          className={`portal-nav-item portal-reveal ${isFocused ? 'is-focused' : ''}`}
+                          onMouseEnter={() => {
+                            setHoveredKey(item.key);
+                            setActivePreviewKey(item.key);
+                          }}
+                          onFocus={() => {
+                            setHoveredKey(item.key);
+                            setActivePreviewKey(item.key);
+                          }}
+                          onClick={handleLaunchFlight}
+                        >
+                          {content}
+                        </button>
+                      );
+                    }
+
+                    return (
+                      <NavLink
+                        key={item.key}
+                        to={item.to}
+                        end={item.to === '/'}
+                        className={({ isActive }) =>
+                          `portal-nav-item portal-reveal ${isActive ? 'is-current' : ''} ${isFocused ? 'is-focused' : ''}`
+                        }
+                        onMouseEnter={() => {
+                          setHoveredKey(item.key);
+                          setActivePreviewKey(item.key);
+                        }}
+                        onFocus={() => {
+                          setHoveredKey(item.key);
+                          setActivePreviewKey(item.key);
+                        }}
+                        onClick={() => closeMenu()}
                       >
-                        GitHub
-                      </a>
+                        {content}
+                      </NavLink>
+                    );
+                  })}
+                </nav>
+
+                {/* Right Column: Masked Satellite Observation Aperture */}
+                <div className="portal-aperture-col">
+                  <div className="portal-aperture-wrap">
+                    <div
+                      className={`portal-aperture-frame ${activePreview.isGlobePlate ? 'is-globe' : ''}`}
+                    >
+                      <img
+                        key={activePreview.key}
+                        ref={apertureImgRef}
+                        src={activePreview.image}
+                        alt={activePreview.imageAlt}
+                        className="portal-aperture-img"
+                      />
+                      <span className="portal-aperture-vignette" aria-hidden="true" />
+                      <span className="portal-crosshair tl" aria-hidden="true" />
+                      <span className="portal-crosshair br" aria-hidden="true" />
                     </div>
                   </div>
+
+                  <div className="portal-aperture-caption portal-reveal">
+                    <div className="portal-aperture-coords mono">
+                      <span>{activePreview.meta}</span>
+                      <span aria-hidden="true">·</span>
+                      <span>{activePreview.coords}</span>
+                    </div>
+                    <p className="portal-aperture-desc">{activePreview.caption}</p>
+                  </div>
                 </div>
+              </div>
+
+              {/* Bottom Metadata Strip */}
+              <div className="portal-footer portal-reveal">
+                <div className="portal-contacts">
+                  {footerContent.map(({ title, value }) => (
+                    <span key={title} className="portal-contact-item mono">
+                      {value}
+                    </span>
+                  ))}
+                </div>
+                <a
+                  href="https://github.com/MUmair-Ali"
+                  target="_blank"
+                  rel="noreferrer"
+                  className="btn-text-link portal-github-link"
+                >
+                  <span>GitHub · M.Umair Ali</span>
+                  <HiOutlineArrowUpRight aria-hidden="true" />
+                </a>
               </div>
             </div>
           </div>,
@@ -323,39 +546,46 @@ const Headers = memo(() => {
     <>
       <header className={`site-header ${scrolled ? 'is-scrolled' : ''}`}>
         <div className="container header-inner">
-          {/* Left: Brand Mark */}
+          {/* Left: Minimal Brand Emblem & Wordmark */}
           <NavLink to="/" className="header-brand" aria-label="OrbitAtlas home">
             <img
               src="/globe.png"
               alt=""
               className="header-logo-mark"
-              width="24"
-              height="24"
+              width="22"
+              height="22"
             />
             <span className="header-wordmark">OrbitAtlas</span>
           </NavLink>
 
-          {/* Right: Quiet micro-links + minimal bento trigger icon */}
+          {/* Center: Live Location-Aware Orbital Bearing Instrument */}
+          <div className="header-bearing" aria-live="polite">
+            <span className="bearing-dot" aria-hidden="true" />
+            <span className="bearing-label condensed">{bearing?.label || 'Orbit Overview'}</span>
+            <span className="bearing-divider" aria-hidden="true" />
+            <span className="bearing-coords mono">{bearing?.coords || '00.00° N · 00.00° E'}</span>
+          </div>
+
+          {/* Right: Quiet link + Circular Origin Trigger */}
           <div className="header-right">
-            <nav className="header-micro-nav" aria-label="Quick navigation">
-              <NavLink to="/country" className="header-micro-link">
-                Explore Atlas
-              </NavLink>
-              <NavLink to="/about" className="header-micro-link">
-                World Facts
-              </NavLink>
-            </nav>
+            <NavLink to="/country" className="header-micro-link condensed">
+              Atlas
+            </NavLink>
 
             <button
+              ref={triggerRef}
               type="button"
-              className="header-trigger-btn"
+              className="header-orbit-trigger"
               onClick={openMenu}
               aria-label="Open navigation menu"
               aria-expanded={menuOpen}
+              {...magneticProps}
             >
-              <span className="trigger-grid" aria-hidden="true">
-                <span />
-                <span />
+              <svg className="trigger-orbit-svg" viewBox="0 0 52 52" aria-hidden="true">
+                <circle className="trigger-ring-base" cx="26" cy="26" r="24" />
+                <circle className="trigger-ring-sweep" cx="26" cy="26" r="24" />
+              </svg>
+              <span className="trigger-lines" aria-hidden="true">
                 <span />
                 <span />
               </span>
@@ -363,7 +593,7 @@ const Headers = memo(() => {
           </div>
         </div>
 
-        {/* Live hairline scroll progress indicator */}
+        {/* Hairline Scroll Progress */}
         <div className="header-progress-track" aria-hidden="true">
           <div
             className="header-progress-fill"
@@ -372,7 +602,7 @@ const Headers = memo(() => {
         </div>
       </header>
 
-      {menuPortal}
+      {portalElement}
     </>
   );
 });

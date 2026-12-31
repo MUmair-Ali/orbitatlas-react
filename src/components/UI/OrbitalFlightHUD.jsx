@@ -7,6 +7,7 @@ import {
   HiOutlineXMark,
 } from 'react-icons/hi2';
 import { formatPopulation } from '../../data/featuredCoords';
+import { ORBIT_EASE, prefersReducedMotion } from '../../utils/orbitalMotion';
 import './styles/OrbitalFlightHUD.css';
 
 const OrbitalFlightHUD = memo(({ target, index, total, onPrev, onNext, onClose }) => {
@@ -14,21 +15,17 @@ const OrbitalFlightHUD = memo(({ target, index, total, onPrev, onNext, onClose }
   const targetName = target?.countryName;
 
   useEffect(() => {
-    if (!targetName || !cardRef.current) return;
-    const prefersReduced =
-      typeof window !== 'undefined' &&
-      window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-    if (prefersReduced) return;
+    if (!targetName || !cardRef.current || prefersReducedMotion()) return;
 
     const ctx = gsap.context(() => {
       gsap.fromTo(
         cardRef.current,
-        { y: 20, opacity: 0 },
+        { y: 18, opacity: 0 },
         {
           y: 0,
           opacity: 1,
-          duration: 0.45,
-          ease: 'power3.out',
+          duration: 0.44,
+          ease: ORBIT_EASE.glide,
           clearProps: 'transform,opacity',
         },
       );
@@ -57,40 +54,54 @@ const OrbitalFlightHUD = memo(({ target, index, total, onPrev, onNext, onClose }
       aria-label={`Orbital view of ${target.countryName}`}
     >
       <div className="flight-hud-top">
-        <p className="flight-hud-kicker mono">
-          {String(index + 1).padStart(2, '0')} / {String(total).padStart(2, '0')}
-          <span className="meta-sep" aria-hidden="true">·</span>
+        <p className="flight-hud-kicker condensed">
+          <span className="mono flight-hud-num">
+            {String(index + 1).padStart(2, '0')} / {String(total).padStart(2, '0')}
+          </span>
+          <span className="flight-hud-dash" aria-hidden="true" />
           <span>Orbital Flight</span>
         </p>
+
         <button
           type="button"
-          className="flight-hud-close"
+          className="btn-orbital-circle flight-hud-close"
           onClick={onClose}
           aria-label="Exit orbital flight"
         >
-          <HiOutlineXMark size={18} />
+          <svg className="orbit-ring-svg" viewBox="0 0 56 56" aria-hidden="true">
+            <circle cx="28" cy="28" r="26" />
+          </svg>
+          <HiOutlineXMark size={16} aria-hidden="true" />
         </button>
       </div>
 
       <div className="flight-hud-heading">
         {target.flagUrl && (
-          <img
-            src={target.flagUrl}
-            alt={`Flag of ${target.countryName}`}
-            className="flight-hud-flag"
-            referrerPolicy="no-referrer"
-          />
+          <div className="flight-hud-flag-frame">
+            <img
+              src={target.flagUrl}
+              alt={`Flag of ${target.countryName}`}
+              className="flight-hud-flag"
+              referrerPolicy="no-referrer"
+            />
+          </div>
         )}
-        <h2 className="flight-hud-title">{target.countryName}</h2>
+        <div className="flight-hud-title-wrap">
+          <h2 className="flight-hud-title">{target.countryName}</h2>
+          <p className="flight-hud-coords mono">{target.coordLabel}</p>
+        </div>
       </div>
 
-      <div className="meta-line flight-hud-meta">
-        <span>Capital {target.capital}</span>
-        <span className="meta-sep" aria-hidden="true">·</span>
-        <span>Pop. {formatPopulation(target.population)}</span>
-        <span className="meta-sep" aria-hidden="true">·</span>
-        <span>{target.coordLabel}</span>
-      </div>
+      <dl className="flight-hud-specs">
+        <div>
+          <dt>Capital</dt>
+          <dd>{target.capital}</dd>
+        </div>
+        <div>
+          <dt>Population</dt>
+          <dd className="mono">{formatPopulation(target.population)}</dd>
+        </div>
+      </dl>
 
       <p className="flight-hud-fact">{target.interestingFact}</p>
 
@@ -98,21 +109,25 @@ const OrbitalFlightHUD = memo(({ target, index, total, onPrev, onNext, onClose }
         <div className="flight-step-controls">
           <button
             type="button"
-            className="flight-step-btn"
+            className="btn-orbital-circle flight-step-circle"
             onClick={onPrev}
             aria-label="Fly to previous destination"
           >
-            <HiOutlineArrowLeft size={16} aria-hidden="true" />
-            <span>Prev</span>
+            <svg className="orbit-ring-svg" viewBox="0 0 56 56" aria-hidden="true">
+              <circle cx="28" cy="28" r="26" />
+            </svg>
+            <HiOutlineArrowLeft size={15} aria-hidden="true" />
           </button>
           <button
             type="button"
-            className="flight-step-btn"
+            className="btn-orbital-circle flight-step-circle"
             onClick={onNext}
             aria-label="Fly to next destination"
           >
-            <span>Next</span>
-            <HiOutlineArrowRight size={16} aria-hidden="true" />
+            <svg className="orbit-ring-svg" viewBox="0 0 56 56" aria-hidden="true">
+              <circle cx="28" cy="28" r="26" />
+            </svg>
+            <HiOutlineArrowRight size={15} aria-hidden="true" />
           </button>
         </div>
 
@@ -121,8 +136,8 @@ const OrbitalFlightHUD = memo(({ target, index, total, onPrev, onNext, onClose }
           className="btn-primary flight-profile-btn"
           onClick={onClose}
         >
-          <span className="btn-label">Open Profile</span>
-          <HiOutlineArrowRight className="btn-icon" aria-hidden="true" />
+          <span className="btn-label">Open Dossier</span>
+          <HiOutlineArrowRight aria-hidden="true" />
         </NavLink>
       </div>
     </aside>

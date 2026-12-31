@@ -1,80 +1,73 @@
 .contact-page {
-  min-height: 100vh;
-  padding: calc(var(--header-height) + clamp(3rem, 7vw, 6rem)) 0
-    clamp(4.5rem, 9vw, 7.5rem);
-  background: radial-gradient(
-    ellipse 55% 48% at 80% 30%,
-    rgba(0, 96, 254, 0.08) 0%,
-    rgba(7, 8, 11, 0) 65%
-  );
+  padding-top: calc(var(--header-height) + clamp(3rem, 7vh, 5.5rem));
+  padding-bottom: clamp(5rem, 10vh, 8rem);
 }
 
 .contact-layout {
   display: grid;
-  grid-template-columns: minmax(280px, 0.95fr) minmax(300px, 1.05fr);
+  grid-template-columns: minmax(0, 0.95fr) minmax(0, 1.05fr);
   gap: clamp(3rem, 7vw, 6rem);
   align-items: start;
 }
 
 .contact-title {
-  font-size: clamp(2.5rem, 5.2vw, 4.25rem);
-  font-weight: 700;
+  font-family: var(--font-serif);
+  font-size: clamp(2.85rem, 6vw, 4.9rem);
+  line-height: 0.96;
   margin-bottom: 1.25rem;
 }
 
+.contact-title em {
+  font-style: italic;
+  color: var(--surface-ivory);
+}
+
 .contact-lead {
-  font-size: clamp(1rem, 1.3vw, 1.12rem);
+  font-size: 1.02rem;
+  line-height: 1.66;
   color: var(--text-secondary);
-  max-width: 44ch;
-  margin-bottom: 3rem;
+  max-width: 48ch;
+  margin-bottom: 2.75rem;
 }
 
 .contact-channels {
-  border-top: 1px solid var(--border-hairline);
+  display: flex;
+  flex-direction: column;
+  border-top: 1px solid var(--border-strong);
 }
 
 .contact-channel-row {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   gap: 1rem;
-  padding: 1.25rem 0;
+  padding: 1.15rem 0;
   border-bottom: 1px solid var(--border-hairline);
 }
 
 .contact-channel-icon {
-  font-size: 1.3rem;
-  color: var(--accent-sky);
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
+  color: var(--accent-horizon);
+  font-size: 1.15rem;
+  padding-top: 0.2rem;
 }
 
 .contact-channel-label {
-  font-size: 0.82rem;
-  font-weight: 600;
+  font-size: 0.72rem;
+  font-weight: 500;
   color: var(--text-muted);
-  margin-bottom: 0.15rem;
+  margin-bottom: 0.22rem;
 }
 
 .contact-channel-value {
-  font-size: 1rem;
+  font-size: 0.92rem;
   color: var(--text-primary);
 }
 
-/* Form */
-.contact-form-col {
-  padding-top: 0.5rem;
-}
-
+/* Understated Editorial Form — bottom hairlines only, no heavy box */
 .contact-form {
   display: flex;
   flex-direction: column;
-  gap: 1.5rem;
-  padding: clamp(1.75rem, 3.5vw, 2.75rem);
-  background-color: var(--surface-elevated);
-  border: 1px solid var(--border-hairline);
-  border-radius: var(--radius-md);
+  gap: 2rem;
+  padding-top: 0.5rem;
 }
 
 .form-group {
@@ -84,90 +77,84 @@
 }
 
 .form-label {
-  font-family: var(--font-mono);
-  font-size: 0.78rem;
+  font-size: 0.76rem;
+  font-weight: 500;
   color: var(--text-muted);
 }
 
 .form-input,
 .form-textarea {
   width: 100%;
-  padding: 0.85rem 1rem;
-  font-size: 0.98rem;
+  background: transparent;
+  border: none;
+  border-bottom: 1px solid var(--border-strong);
+  padding: 0.7rem 0;
+  font-size: 1.02rem;
   color: var(--text-primary);
-  background-color: var(--bg-obsidian);
-  border: 1px solid var(--border-hairline);
-  border-radius: var(--radius-sm);
-  transition: border-color 0.18s ease, background-color 0.18s ease;
+  outline: none;
+  transition: border-color 0.24s ease;
+}
+
+.form-textarea {
   resize: vertical;
+  min-height: 120px;
 }
 
 .form-input::placeholder,
 .form-textarea::placeholder {
-  color: var(--text-muted);
-}
-
-.form-input:hover,
-.form-textarea:hover {
-  border-color: var(--border-strong);
+  color: rgba(118, 128, 146, 0.72);
 }
 
 .form-input:focus,
 .form-textarea:focus {
-  border-color: var(--accent-sky);
-  background-color: #0e1118;
-  outline: none;
+  border-bottom-color: var(--accent-horizon);
 }
 
 .form-input.has-error,
 .form-textarea.has-error {
-  border-color: var(--danger);
+  border-bottom-color: var(--danger);
 }
 
 .form-error {
   font-size: 0.82rem;
   color: var(--danger);
-  margin-top: 0.1rem;
 }
 
-.contact-submit-btn {
-  align-self: flex-start;
-  margin-top: 0.5rem;
-  min-width: 170px;
+.contact-submit-row {
+  padding-top: 0.5rem;
 }
 
+/* Receipt State */
 .contact-receipt {
+  padding: 2.5rem 2rem;
+  border-top: 1px solid var(--border-strong);
+  border-bottom: 1px solid var(--border-hairline);
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: 1rem;
-  padding: clamp(2rem, 4vw, 3rem);
-  background-color: var(--surface-elevated);
-  border: 1px solid rgba(84, 199, 255, 0.35);
-  border-radius: var(--radius-md);
+  gap: 1.15rem;
 }
 
 .receipt-icon {
-  font-size: 2.25rem;
-  color: var(--accent-sky);
+  width: 34px;
+  height: 34px;
+  color: var(--accent-mineral);
 }
 
 .receipt-title {
-  font-size: 1.75rem;
-  font-weight: 600;
+  font-family: var(--font-serif);
+  font-size: 2.4rem;
+  line-height: 1;
 }
 
 .receipt-copy {
+  font-size: 0.98rem;
   color: var(--text-secondary);
-  margin-bottom: 0.5rem;
+  max-width: 44ch;
 }
 
 @media (max-width: 900px) {
   .contact-layout {
     grid-template-columns: 1fr;
-  }
-
-  .contact-submit-btn {
-    width: 100%;
   }
 }

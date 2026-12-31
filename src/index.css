@@ -1,40 +1,50 @@
-/* OrbitAtlas Design System */
+/* OrbitAtlas — Earth Orbit Scientific Atlas Design System */
 :root {
-  /* 60% Primary Ground */
-  --bg-obsidian: #07080b;
-  --bg-deep: #0b0d12;
+  /* Primary Deep Atmospheric Ground */
+  --bg-obsidian: #06090f;
+  --bg-deep: #0b1019;
+  --bg-navy: #0e1522;
 
-  /* 30% Structural Surfaces & Neutrals */
-  --surface-elevated: #10131a;
-  --surface-hover: #151923;
-  --surface-solid-overlay: rgba(7, 8, 11, 0.92);
-  --border-hairline: rgba(255, 255, 255, 0.09);
-  --border-strong: rgba(255, 255, 255, 0.18);
-  --text-primary: #f4f6fa;
-  --text-secondary: #a2aab8;
-  --text-muted: #6f7787;
+  /* Structural Surfaces & Warm Ivory Editorial Accent */
+  --surface-elevated: #0f1623;
+  --surface-hover: #141d2e;
+  --surface-ivory: #f0ece3;
+  --surface-ivory-soft: #e6e0d4;
+  --ink-dark: #0b1220;
 
-  /* 10% Brand Accent (Preserved from OrbitAtlas) */
-  --accent-azure: #0060fe;
-  --accent-sky: #54c7ff;
-  --accent-soft: rgba(0, 96, 254, 0.14);
+  /* Hairlines & Typography Ink */
+  --border-hairline: rgba(240, 236, 227, 0.11);
+  --border-strong: rgba(240, 236, 227, 0.24);
+  --text-primary: #f2efe9;
+  --text-secondary: #a9b2c1;
+  --text-muted: #768092;
+
+  /* Restrained Earth-Inspired Palette */
+  --accent-azure: #3f84d6;
+  --accent-sky: #7db4e8;
+  --accent-cyan: #7db8c4;
+  --accent-mineral: #6fa390;
+  --accent-horizon: #d89b66;
+  --accent-soft: rgba(125, 180, 232, 0.12);
 
   /* Semantic */
-  --danger: #f87171;
-  --success: #34d399;
+  --danger: #e07b72;
+  --success: #6fa390;
 
-  /* Typography */
+  /* Planetary Editorial Typography */
+  --font-serif: 'Instrument Serif', Georgia, 'Times New Roman', serif;
   --font-display: 'Urbanist', -apple-system, BlinkMacSystemFont, sans-serif;
-  --font-serif: 'Newsreader', Georgia, 'Times New Roman', serif;
+  --font-condensed: 'Barlow Condensed', 'Urbanist', sans-serif;
   --font-mono: 'IBM Plex Mono', ui-monospace, SFMono-Regular, monospace;
 
-  /* Spacing & Layout */
-  --container-max: 1320px;
-  --header-height: 72px;
+  /* Spacing & Easing */
+  --container-max: 1360px;
+  --header-height: 76px;
   --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
-  --radius-sm: 6px;
-  --radius-md: 10px;
-  --radius-lg: 14px;
+  --ease-orbital: cubic-bezier(0.65, 0, 0.15, 1);
+  --radius-sm: 3px;
+  --radius-md: 6px;
+  --radius-lg: 10px;
 }
 
 *,
@@ -65,23 +75,23 @@ body {
 }
 
 ::selection {
-  background: var(--accent-azure);
-  color: #ffffff;
+  background: var(--accent-sky);
+  color: var(--ink-dark);
 }
 
-/* Custom Scrollbar */
+/* Refined minimal scrollbar */
 ::-webkit-scrollbar {
-  width: 8px;
+  width: 7px;
 }
 ::-webkit-scrollbar-track {
   background: var(--bg-obsidian);
 }
 ::-webkit-scrollbar-thumb {
-  background: rgba(255, 255, 255, 0.14);
-  border-radius: 4px;
+  background: rgba(240, 236, 227, 0.16);
+  border-radius: 3px;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: rgba(84, 199, 255, 0.45);
+  background: rgba(125, 180, 232, 0.5);
 }
 
 /* Base Elements */
@@ -114,8 +124,8 @@ a:focus-visible,
 input:focus-visible,
 select:focus-visible,
 textarea:focus-visible {
-  outline: 2px solid var(--accent-sky);
-  outline-offset: 2px;
+  outline: 1.5px solid var(--accent-sky);
+  outline-offset: 3px;
 }
 
 li {
@@ -127,9 +137,10 @@ h2,
 h3,
 h4,
 h5 {
-  font-weight: 600;
-  line-height: 1.08;
-  letter-spacing: -0.03em;
+  font-family: var(--font-serif);
+  font-weight: 400;
+  line-height: 1.02;
+  letter-spacing: -0.02em;
   color: var(--text-primary);
   text-wrap: balance;
 }
@@ -139,12 +150,12 @@ p {
   line-height: 1.65;
 }
 
-/* Utilities */
+/* Layout & Typography Utilities */
 .container {
   width: 100%;
   max-width: var(--container-max);
   margin: 0 auto;
-  padding-inline: clamp(1.25rem, 4vw, 3rem);
+  padding-inline: clamp(1.25rem, 4vw, 3.25rem);
 }
 
 .mono {
@@ -152,8 +163,35 @@ p {
   font-variant-numeric: tabular-nums;
 }
 
+.condensed {
+  font-family: var(--font-condensed);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
 .tabular-nums {
   font-variant-numeric: tabular-nums;
+}
+
+.chapter-kicker {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.65rem;
+  font-family: var(--font-condensed);
+  font-size: 0.82rem;
+  font-weight: 500;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--accent-horizon);
+  margin-bottom: 1.1rem;
+}
+
+.chapter-kicker::before {
+  content: '';
+  width: 22px;
+  height: 1px;
+  background-color: currentColor;
+  opacity: 0.72;
 }
 
 .visually-hidden {
@@ -167,7 +205,11 @@ p {
   border: 0;
 }
 
-/* Shared Buttons — Redesigned Aerospace-Editorial Motion System */
+/* ============================================================================
+   Engineered Orbital Button Language
+   Distinct behaviors for Primary, Ghost, Editorial Text Link, & Circular Controls
+   ============================================================================ */
+
 .btn-primary {
   position: relative;
   isolation: isolate;
@@ -175,52 +217,34 @@ p {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 0.7rem;
-  min-height: 46px;
-  padding: 0.72rem 1.65rem;
-  background-color: var(--accent-azure);
-  color: #ffffff;
-  font-size: 0.9rem;
+  gap: 0.8rem;
+  min-height: 48px;
+  padding: 0.75rem 1.75rem;
+  background-color: var(--surface-ivory);
+  color: var(--ink-dark);
+  font-family: var(--font-condensed);
+  font-size: 0.92rem;
   font-weight: 600;
-  letter-spacing: 0.018em;
-  border-radius: 3px;
-  border: 1px solid rgba(84, 199, 255, 0.34);
+  letter-spacing: 0.13em;
+  text-transform: uppercase;
+  border-radius: 999px;
+  border: 1px solid rgba(240, 236, 227, 0.85);
   white-space: nowrap;
   flex-shrink: 0;
-  transition: transform 0.28s var(--ease-out-expo),
-    border-color 0.26s ease,
-    color 0.22s ease;
+  transition: color 0.34s var(--ease-out-expo),
+    border-color 0.34s ease,
+    transform 0.28s var(--ease-out-expo);
 }
 
-/* Liquid upward fill sweep */
+/* Expanding orbital meridian fill */
 .btn-primary::before {
   content: '';
   position: absolute;
-  inset: 0;
-  z-index: -2;
-  background: linear-gradient(115deg, #0b6cff 0%, #2689ff 58%, #54c7ff 100%);
-  transform: translateY(102%);
-  transition: transform 0.42s var(--ease-out-expo);
-}
-
-/* Crisp specular hairline sweep across the fill behind text */
-.btn-primary::after {
-  content: '';
-  position: absolute;
-  top: 0;
-  left: -65%;
-  width: 45%;
-  height: 100%;
+  inset: -1px;
   z-index: -1;
-  background: linear-gradient(
-    90deg,
-    rgba(255, 255, 255, 0) 0%,
-    rgba(255, 255, 255, 0.34) 50%,
-    rgba(255, 255, 255, 0) 100%
-  );
-  transform: skewX(-22deg) translateX(0);
-  pointer-events: none;
-  transition: transform 0.58s var(--ease-out-expo);
+  background: linear-gradient(125deg, #1b4d8e 0%, #3b7fc4 55%, #6ba8dc 100%);
+  clip-path: circle(0% at 15% 110%);
+  transition: clip-path 0.56s var(--ease-orbital);
 }
 
 .btn-primary > *,
@@ -230,33 +254,30 @@ p {
 }
 
 .btn-primary svg {
-  transition: transform 0.32s var(--ease-out-expo);
+  transition: transform 0.36s var(--ease-out-expo);
 }
 
 .btn-primary:hover {
-  border-color: rgba(154, 224, 255, 0.85);
+  color: #f6f3ed;
+  border-color: rgba(125, 180, 232, 0.75);
   transform: translateY(-2px);
 }
 
 .btn-primary:hover::before {
-  transform: translateY(0%);
-}
-
-.btn-primary:hover::after {
-  transform: skewX(-22deg) translateX(460%);
+  clip-path: circle(155% at 15% 110%);
 }
 
 .btn-primary:hover svg {
-  transform: translateX(4px);
+  transform: translateX(5px);
 }
 
 .btn-primary:active {
-  transform: translateY(0) scale(0.972);
+  transform: translateY(0) scale(0.968);
   transition-duration: 0.1s;
 }
 
 .btn-primary:disabled {
-  opacity: 0.55;
+  opacity: 0.5;
   cursor: not-allowed;
   transform: none;
 }
@@ -268,47 +289,34 @@ p {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 0.6rem;
+  gap: 0.65rem;
   min-height: 46px;
-  padding: 0.72rem 1.4rem;
-  background-color: rgba(7, 8, 11, 0.35);
+  padding: 0.7rem 1.45rem;
+  background-color: rgba(11, 16, 25, 0.45);
   color: var(--text-primary);
-  font-size: 0.9rem;
+  font-family: var(--font-condensed);
+  font-size: 0.88rem;
   font-weight: 500;
-  letter-spacing: 0.015em;
-  border-radius: 3px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  border-radius: 999px;
   border: 1px solid var(--border-strong);
   white-space: nowrap;
   flex-shrink: 0;
-  transition: transform 0.28s var(--ease-out-expo),
-    border-color 0.24s ease,
-    color 0.22s ease;
+  transition: border-color 0.28s ease,
+    color 0.26s ease,
+    transform 0.28s var(--ease-out-expo);
 }
 
-/* Horizontal surface fill wipe */
 .btn-ghost::before {
   content: '';
   position: absolute;
   inset: 0;
   z-index: -1;
-  background-color: rgba(255, 255, 255, 0.08);
+  background-color: rgba(240, 236, 227, 0.09);
   transform: scaleX(0);
   transform-origin: left center;
-  transition: transform 0.36s var(--ease-out-expo);
-}
-
-/* Sliding sky-cyan bottom hairline trace */
-.btn-ghost::after {
-  content: '';
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  height: 1.5px;
-  background: linear-gradient(90deg, var(--accent-azure), var(--accent-sky));
-  transform: scaleX(0);
-  transform-origin: right center;
-  transition: transform 0.38s var(--ease-out-expo);
+  transition: transform 0.42s var(--ease-out-expo);
 }
 
 .btn-ghost > *,
@@ -322,7 +330,7 @@ p {
 }
 
 .btn-ghost:hover {
-  border-color: rgba(84, 199, 255, 0.45);
+  border-color: var(--accent-sky);
   color: #ffffff;
   transform: translateY(-1.5px);
 }
@@ -331,22 +339,17 @@ p {
   transform: scaleX(1);
 }
 
-.btn-ghost:hover::after {
-  transform: scaleX(1);
-  transform-origin: left center;
-}
-
 .btn-ghost:hover svg {
-  transform: translateX(2px);
+  transform: translateX(3px);
 }
 
 .btn-ghost:active {
-  transform: translateY(0) scale(0.972);
+  transform: translateY(0) scale(0.968);
   transition-duration: 0.1s;
 }
 
 .btn-ghost:disabled {
-  opacity: 0.55;
+  opacity: 0.5;
   cursor: not-allowed;
   transform: none;
 }
@@ -356,12 +359,15 @@ p {
   display: inline-flex;
   align-items: center;
   gap: 0.55rem;
-  font-size: 0.94rem;
-  font-weight: 600;
-  color: var(--accent-sky);
+  font-family: var(--font-condensed);
+  font-size: 0.9rem;
+  font-weight: 500;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--text-primary);
   white-space: nowrap;
-  padding: 0.25rem 0;
-  transition: color 0.22s ease, transform 0.24s var(--ease-out-expo);
+  padding: 0.28rem 0;
+  transition: color 0.24s ease, transform 0.24s var(--ease-out-expo);
 }
 
 .btn-text-link::before {
@@ -371,7 +377,7 @@ p {
   right: 0;
   bottom: 0;
   height: 1px;
-  background-color: rgba(84, 199, 255, 0.25);
+  background-color: rgba(240, 236, 227, 0.22);
 }
 
 .btn-text-link::after {
@@ -381,14 +387,14 @@ p {
   right: 0;
   bottom: 0;
   height: 1.5px;
-  background: linear-gradient(90deg, var(--accent-sky), #ffffff);
+  background: linear-gradient(90deg, var(--accent-horizon), var(--accent-sky));
   transform: scaleX(0);
   transform-origin: right center;
-  transition: transform 0.34s var(--ease-out-expo);
+  transition: transform 0.38s var(--ease-out-expo);
 }
 
 .btn-text-link:hover {
-  color: #ffffff;
+  color: var(--accent-sky);
 }
 
 .btn-text-link:hover::after {
@@ -397,18 +403,66 @@ p {
 }
 
 .btn-text-link:active {
-  transform: scale(0.978);
+  transform: scale(0.975);
 }
 
 .btn-text-link svg {
-  transition: transform 0.28s var(--ease-out-expo);
+  transition: transform 0.32s var(--ease-out-expo);
 }
 
 .btn-text-link:hover svg {
   transform: translateX(5px);
 }
 
-/* API Resilience Notice Bar (shown only on stale cache or offline fallback) */
+/* Circular orbital trajectory ring button */
+.btn-orbital-circle {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  border: 1px solid var(--border-strong);
+  color: var(--text-primary);
+  transition: border-color 0.28s ease,
+    color 0.24s ease,
+    transform 0.32s var(--ease-out-expo);
+}
+
+.btn-orbital-circle .orbit-ring-svg {
+  position: absolute;
+  inset: -4px;
+  width: calc(100% + 8px);
+  height: calc(100% + 8px);
+  pointer-events: none;
+  transform: rotate(-90deg);
+}
+
+.btn-orbital-circle .orbit-ring-svg circle {
+  fill: none;
+  stroke: var(--accent-horizon);
+  stroke-width: 1.25;
+  stroke-dasharray: 164;
+  stroke-dashoffset: 164;
+  transition: stroke-dashoffset 0.56s var(--ease-out-expo);
+}
+
+.btn-orbital-circle:hover {
+  border-color: transparent;
+  color: var(--accent-horizon);
+  transform: scale(1.06);
+}
+
+.btn-orbital-circle:hover .orbit-ring-svg circle {
+  stroke-dashoffset: 0;
+}
+
+.btn-orbital-circle:active {
+  transform: scale(0.94);
+}
+
+/* API Resilience Notice Bar */
 .api-notice-bar {
   display: flex;
   flex-wrap: wrap;
@@ -418,8 +472,8 @@ p {
   padding: 0.9rem 1.25rem;
   margin-bottom: 2rem;
   background-color: var(--surface-elevated);
-  border: 1px solid rgba(84, 199, 255, 0.32);
-  border-radius: 3px;
+  border: 1px solid rgba(216, 155, 102, 0.35);
+  border-radius: var(--radius-sm);
 }
 
 .api-notice-text {
@@ -429,8 +483,8 @@ p {
 
 .api-retry-btn {
   min-height: 38px;
-  padding: 0.45rem 1rem;
-  font-size: 0.84rem;
+  padding: 0.42rem 1.05rem;
+  font-size: 0.8rem;
 }
 
 .spin-slow {
@@ -449,17 +503,17 @@ p {
   flex-wrap: wrap;
   align-items: center;
   gap: 0.65rem;
-  font-size: 0.84rem;
+  font-size: 0.78rem;
   color: var(--text-muted);
   font-family: var(--font-mono);
   font-variant-numeric: tabular-nums;
 }
 
 .meta-sep {
-  color: rgba(255, 255, 255, 0.2);
+  color: rgba(240, 236, 227, 0.22);
 }
 
-/* Persistent Shared 3D Earth Stage & Route-Tuned Scrims */
+/* Persistent Shared 3D Earth Stage & Route-Tuned Atmospheric Scrims */
 .app-shell {
   position: relative;
   min-height: 100vh;
@@ -479,43 +533,38 @@ p {
   inset: 0;
   z-index: 1;
   pointer-events: none;
-  transition: opacity 0.55s var(--ease-out-expo), background 0.55s ease;
+  transition: opacity 0.6s var(--ease-out-expo), background 0.6s ease;
 }
 
 .app-shell[data-intro='active'] .persistent-globe-scrim,
 .app-shell[data-flight='active'] .persistent-globe-scrim {
-  opacity: 0.16;
-}
-
-.app-shell[data-flight='active'] .app-main {
-  opacity: 0;
-  pointer-events: none;
+  opacity: 0.14;
 }
 
 .persistent-globe-scrim.is-home {
   background: linear-gradient(
     90deg,
-    rgba(7, 8, 11, 0.72) 0%,
-    rgba(7, 8, 11, 0.26) 52%,
-    rgba(7, 8, 11, 0.18) 100%
+    rgba(6, 9, 15, 0.74) 0%,
+    rgba(6, 9, 15, 0.28) 52%,
+    rgba(6, 9, 15, 0.16) 100%
   );
 }
 
 .persistent-globe-scrim.is-about {
   background: linear-gradient(
     90deg,
-    rgba(7, 8, 11, 0.92) 0%,
-    rgba(7, 8, 11, 0.8) 60%,
-    rgba(7, 8, 11, 0.42) 100%
+    rgba(6, 9, 15, 0.94) 0%,
+    rgba(6, 9, 15, 0.82) 60%,
+    rgba(6, 9, 15, 0.44) 100%
   );
 }
 
 .persistent-globe-scrim.is-directory {
   background: linear-gradient(
     180deg,
-    rgba(7, 8, 11, 0.94) 0%,
-    rgba(7, 8, 11, 0.88) 65%,
-    rgba(7, 8, 11, 0.68) 100%
+    rgba(6, 9, 15, 0.96) 0%,
+    rgba(6, 9, 15, 0.91) 66%,
+    rgba(6, 9, 15, 0.78) 100%
   );
 }
 
@@ -524,9 +573,9 @@ p {
 .persistent-globe-scrim.is-default {
   background: linear-gradient(
     90deg,
-    rgba(7, 8, 11, 0.9) 0%,
-    rgba(7, 8, 11, 0.78) 64%,
-    rgba(7, 8, 11, 0.48) 100%
+    rgba(6, 9, 15, 0.93) 0%,
+    rgba(6, 9, 15, 0.82) 64%,
+    rgba(6, 9, 15, 0.5) 100%
   );
 }
 
@@ -534,9 +583,9 @@ p {
   .persistent-globe-scrim.is-home {
     background: linear-gradient(
       180deg,
-      rgba(7, 8, 11, 0.72) 0%,
-      rgba(7, 8, 11, 0.56) 55%,
-      rgba(7, 8, 11, 0.86) 100%
+      rgba(6, 9, 15, 0.74) 0%,
+      rgba(6, 9, 15, 0.58) 56%,
+      rgba(6, 9, 15, 0.88) 100%
     );
   }
 }
@@ -609,26 +658,25 @@ p {
   pointer-events: none;
 }
 
-/* Subtle inline loading skeleton (replaces old spinning rings screen) */
-.atlas-skeleton-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(265px, 1fr));
-  gap: clamp(1.25rem, 2.5vw, 1.85rem);
-  padding-block: 1rem 4rem;
+/* Subtle editorial loading skeletons */
+.atlas-skeleton-rows {
+  display: flex;
+  flex-direction: column;
+  border-top: 1px solid var(--border-hairline);
+  margin-top: 1rem;
 }
 
-.atlas-skeleton-card {
-  height: 360px;
-  border-radius: var(--radius-md);
-  border: 1px solid var(--border-hairline);
+.atlas-skeleton-row {
+  height: 76px;
+  border-bottom: 1px solid var(--border-hairline);
   background: linear-gradient(
-    110deg,
-    rgba(16, 19, 26, 0.9) 25%,
-    rgba(28, 34, 48, 0.95) 50%,
-    rgba(16, 19, 26, 0.9) 75%
+    90deg,
+    rgba(15, 22, 35, 0) 0%,
+    rgba(125, 180, 232, 0.06) 50%,
+    rgba(15, 22, 35, 0) 100%
   );
   background-size: 200% 100%;
-  animation: atlas-shimmer 1.4s ease-in-out infinite;
+  animation: atlas-shimmer 1.6s ease-in-out infinite;
 }
 
 .atlas-inline-loading {
@@ -637,8 +685,8 @@ p {
   align-items: center;
   justify-content: center;
   font-family: var(--font-mono);
-  font-size: 0.84rem;
-  letter-spacing: 0.06em;
+  font-size: 0.82rem;
+  letter-spacing: 0.08em;
   color: var(--text-muted);
 }
 
